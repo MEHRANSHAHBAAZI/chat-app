@@ -1,0 +1,11 @@
+{
+  "name": "chat-app",
+  "version": "0.0.1",
+  "description": "",
+  "author": "",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "start:app": "node scripts/start-app.js"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "chat-app-autoscaler",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "dockerode": "^5.0.1"
+  }
+}
