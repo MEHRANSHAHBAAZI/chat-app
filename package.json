@@ -7,5 +7,9 @@
   "license": "UNLICENSED",
   "scripts": {
     "start:app": "node scripts/start-app.js"
+  },
+  "dependencies": {
+    "@nestjs/jwt": "^11.0.2",
+    "bcrypt": "^6.0.0"
   }
 }

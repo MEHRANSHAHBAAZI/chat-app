@@ -1,12 +1,77 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
 import { PrismaService } from './prisma.service';
+import { LoginInput, CreateUserInput } from 'src/models/graphql-model/user-graphql-model';
+import * as bcrypt from 'bcrypt';
+import { JwtService } from '@nestjs/jwt';
+import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client';
 
 @Injectable()
 export class UserService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly jwtService: JwtService) {}
  
   health() {
     return { status: 200 };
+  }
+
+  async createUser(input: CreateUserInput) {
+    try{
+      const hashedPassword = await bcrypt.hash(input.password, 12);
+      return await this.prisma.user.create({
+        data: {
+          username: input.username,
+          displayName: input.displayName,
+          email: input.email,
+          password: hashedPassword,
+        },
+      });
+    } catch (error){
+      if (
+        error instanceof PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'A user with this email already exists.',
+        );
+      }
+      throw error;
+    }
+  }
+
+  async login(input: LoginInput) {
+    const user = await this.prisma.user.findFirst({
+      where: {
+        OR: [
+          ...(input.username ? [{ username: input.username }] : []),
+          ...(input.email ? [{ email: input.email }] : []),
+        ],
+      },
+    })
+    
+    if (!user){
+      throw new UnauthorizedException(
+        'Invalid username/email or password.',
+      );
+    }
+    
+    const isPasswordValid = await bcrypt.compare(
+      input.password,
+      user.password
+    );
+    if (!isPasswordValid){
+      throw new UnauthorizedException(
+        'Invalid username/email or password.'
+      );
+    }
+
+    const accessToken = this.jwtService.sign({
+      sub: user.id,
+      username: user.username,
+      email: user.email,
+    });
+
+    return {
+      accessToken, user
+    };
   }
 
   async findAll() {
