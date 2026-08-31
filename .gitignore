@@ -59,3 +59,7 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 # Ignore .md(readme) files
 *.md
 /backend/*.md
+/backend/user-service/dist
+backend/user-service/dist/
+backend/user-service/dist/src
+backend/user-service/dist/src/
