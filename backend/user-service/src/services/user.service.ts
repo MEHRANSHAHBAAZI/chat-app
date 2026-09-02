@@ -1,6 +1,6 @@
 import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
 import { PrismaService } from './prisma.service';
-import { LoginInput, CreateUserInput } from 'src/models/graphql-model/user-graphql-model';
+import { LoginInput, CreateUserInput } from '../models/graphql-model/user-graphql-model';
 import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client';
