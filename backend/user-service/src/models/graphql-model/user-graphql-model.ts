@@ -1,5 +1,4 @@
-import { Field, ID, InputType, ObjectType } from '@nestjs/graphql';
-import { IsEmail, IsNotEmpty, IsOptional, MinLength } from 'class-validator';
+import { Field, ID, ObjectType, InputType } from '@nestjs/graphql';
 
 @ObjectType()
 export class UserType {
@@ -25,43 +24,35 @@ export class UserType {
 @InputType()
 export class CreateUserInput {
   @Field()
-  @IsNotEmpty()
   username!: string;
 
   @Field()
-  @IsNotEmpty()
   displayName!: string;
 
-  @Field(() => String, { nullable: true })
-  @IsOptional()
-  @IsEmail()
+  @Field({ nullable: true})
   email?: string;
 
   @Field()
-  @IsNotEmpty()
-  @MinLength(6)
   password!: string;
 }
 
 @InputType()
-export class UpdateUserInput {
-  @Field({ nullable: true })
-  @IsOptional()
-  @IsNotEmpty()
-  username?: string;
+export class LoginInput {
+  @Field()
+  username!: string;
 
-  @Field({ nullable: true })
-  @IsOptional()
-  @IsNotEmpty()
-  displayName?: string;
-
-  @Field(() => String, { nullable: true })
-  @IsOptional()
-  @IsEmail()
+  @Field({ nullable: true})
   email?: string;
 
-  @Field({ nullable: true })
-  @IsOptional()
-  @MinLength(6)
-  password?: string;
+  @Field()
+  password!: string;
+}
+
+@ObjectType()
+export class LoginResponse {
+  @Field()
+  accessToken!: string;
+
+  @Field(() => UserType)
+  user!: UserType;
 }

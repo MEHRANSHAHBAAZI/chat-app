@@ -21,6 +21,7 @@ services:
       DATABASE_USER: postgres
       DATABASE_PASSWORD: postgres
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/chat
+      JWT_SECRET: chat-app-jwt-secret-2026
     expose:
       - "3001"
     depends_on:
@@ -44,3 +45,4 @@ services:
       - ./:/workspace
     depends_on:
       - user-service
+      

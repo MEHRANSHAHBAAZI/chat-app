@@ -1,50 +1,30 @@
-import { ConflictException, Injectable, NotFoundException} from '@nestjs/common';
-import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client';
+import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
 import { PrismaService } from './prisma.service';
-import { CreateUserInput, UpdateUserInput, UserType } from 'src/models/graphql-model/user-graphql-model';
+import { LoginInput, CreateUserInput } from '../models/graphql-model/user-graphql-model';
 import * as bcrypt from 'bcrypt';
+import { JwtService } from '@nestjs/jwt';
+import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client';
 
 @Injectable()
 export class UserService {
-  async updateUser(
-    id: number,
-    input: UpdateUserInput,
-    ): Promise<UserType> {
-    const user = await this.prisma.user.findUnique({
-      where: { id },
-    });
+  constructor(private readonly prisma: PrismaService, private readonly jwtService: JwtService) {}
+ 
+  health() {
+    return { status: 200 };
+  }
 
-    if (!user) {
-      throw new NotFoundException(
-        `User with id ${id} was not found.`,
-      );
-    }
-
-    try {
-      const hashedPassword = input.password
-        ? await bcrypt.hash(input.password, 12)
-        : undefined;
-
-      return await this.prisma.user.update({
-        where: { id },
+  async createUser(input: CreateUserInput) {
+    try{
+      const hashedPassword = await bcrypt.hash(input.password, 12);
+      return await this.prisma.user.create({
         data: {
           username: input.username,
           displayName: input.displayName,
           email: input.email,
-          ...(hashedPassword && {
-            password: hashedPassword,
-          }),
-        },
-        select: {
-          id: true,
-          username: true,
-          displayName: true,
-          email: true,
-          createdAt: true,
-          updatedAt: true,
+          password: hashedPassword,
         },
       });
-    } catch (error) {
+    } catch (error){
       if (
         error instanceof PrismaClientKnownRequestError &&
         error.code === 'P2002'
@@ -53,42 +33,48 @@ export class UserService {
           'A user with this email already exists.',
         );
       }
-
       throw error;
     }
   }
-  async deleteUser(id: number): Promise<UserType> {
-    const user = await this.prisma.user.findUnique({
-      where: { id },
-    });
 
-    if (!user) {
-      throw new NotFoundException(
-        `User with id ${id} was not found.`,
+  async login(input: LoginInput) {
+    const user = await this.prisma.user.findFirst({
+      where: {
+        OR: [
+          ...(input.username ? [{ username: input.username }] : []),
+          ...(input.email ? [{ email: input.email }] : []),
+        ],
+      },
+    })
+    
+    if (!user){
+      throw new UnauthorizedException(
+        'Invalid username/email or password.',
+      );
+    }
+    
+    const isPasswordValid = await bcrypt.compare(
+      input.password,
+      user.password
+    );
+    if (!isPasswordValid){
+      throw new UnauthorizedException(
+        'Invalid username/email or password.'
       );
     }
 
-    return this.prisma.user.delete({
-      where: { id },
-      select: {
-        id: true,
-        username: true,
-        displayName: true,
-        email: true,
-        createdAt: true,
-        updatedAt: true,
-      },
+    const accessToken = this.jwtService.sign({
+      sub: user.id,
+      username: user.username,
+      email: user.email,
     });
+
+    return {
+      accessToken, user
+    };
   }
 
-
-  constructor(private readonly prisma: PrismaService) {}
-
-  health() {
-    return { status: 200 };
-  }
-
-  async getUsers() {
+  async findAll() {
     return this.prisma.user.findMany({
       select: {
         id: true,
@@ -99,63 +85,5 @@ export class UserService {
         updatedAt: true,
       },
     });
-  }
-
-  async getUserById(id: number) {
-    const user = await this.prisma.user.findUnique({
-      where: {
-        id,
-      },
-      select: {
-        id: true,
-        username: true,
-        displayName: true,
-        email: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
-
-    if (!user) {
-      throw new NotFoundException(
-        `User with id ${id} was not found.`,
-      );
-    }
-
-    return user;
-  }
-
-  async createUser(input: CreateUserInput) {
-    try {
-      const hashedPassword = await bcrypt.hash(input.password, 12);
-
-      return await this.prisma.user.create({
-        data: {
-          username: input.username,
-          displayName: input.displayName,
-          email: input.email,
-          password: hashedPassword,
-        },
-        select: {
-          id: true,
-          username: true,
-          displayName: true,
-          email: true,
-          createdAt: true,
-          updatedAt: true,
-        },
-      });
-    } catch (error) {
-      if (
-        error instanceof PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      ) {
-        throw new ConflictException(
-          'A user with this email already exists.',
-        );
-      }
-
-      throw error;
-    }
   }
 }
