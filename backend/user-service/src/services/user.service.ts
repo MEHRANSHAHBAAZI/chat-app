@@ -86,4 +86,55 @@ export class UserService {
       },
     });
   }
+
+  async updateUser(id: number, input: CreateUserInput) {
+    try {
+      const hashedPassword = await bcrypt.hash(input.password, 12);
+      return await this.prisma.user.update({
+        where: { id },
+        data: {
+          username: input.username,
+          displayName: input.displayName,
+          email: input.email,
+          password: hashedPassword,
+        },
+      });
+    } catch (error) {
+      if (
+        error instanceof PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'A user with this email already exists.',
+        );
+      }
+      if (
+        error instanceof PrismaClientKnownRequestError &&
+        error.code === 'P2025'
+      ) {
+        throw new ConflictException(
+          'User not found.',
+        );
+      }
+      throw error;
+    }
+  }
+
+  async deleteUser(id: number) {
+    try {
+      return await this.prisma.user.delete({
+        where: { id },
+      });
+    } catch (error) {
+      if (
+        error instanceof PrismaClientKnownRequestError &&
+        error.code === 'P2025'
+      ) {
+        throw new ConflictException(
+          'User not found.',
+        );
+      }
+      throw error;
+    }
+  }
 }
