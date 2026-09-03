@@ -1,7 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { UserController } from './user.controller';
 import { UserService } from '../../services/user.service';
-import { PrismaService } from '../../services/prisma.service';
+
+jest.mock('../../services/user.service', () => ({
+  UserService: class UserService {},
+}));
 
 describe('UserController', () => {
   let userController: UserController;
@@ -10,13 +13,10 @@ describe('UserController', () => {
     const app: TestingModule = await Test.createTestingModule({
       controllers: [UserController],
       providers: [
-        UserService,
         {
-          provide: PrismaService,
+          provide: UserService,
           useValue: {
-            user: {
-              findMany: jest.fn(),
-            },
+            health: jest.fn().mockReturnValue({ status: 200 }),
           },
         },
       ],
