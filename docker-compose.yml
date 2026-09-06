@@ -26,6 +26,25 @@ services:
       - "3001"
     depends_on:
       - postgres
+
+  chat-service:
+    build:
+      context: ./backend/chat-service
+      dockerfile: Dockerfile
+    environment:
+      PORT: 3002
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_NAME: chat_service
+      DATABASE_USER: postgres
+      DATABASE_PASSWORD: postgres
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/chat_service
+      JWT_SECRET: chat-app-jwt-secret-2026
+    ports:
+      - "3002:3002"
+    depends_on:
+      - postgres
+
   nginx:
     image: nginx:alpine
     container_name: chat-nginx
