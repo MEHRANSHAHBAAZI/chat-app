@@ -34,7 +34,7 @@ export class ChatResolver {
 
     return {
       ...chat,
-      type: chat.type as unknown as ChatGraphQLType['type'],
+      type: chat.type as ChatGraphQLType['type'],
     };
   }
 }
