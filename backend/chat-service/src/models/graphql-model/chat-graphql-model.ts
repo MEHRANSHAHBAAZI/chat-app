@@ -1,4 +1,11 @@
-import { Field, ID, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
+import { 
+  Field,
+  ID, 
+  Int,
+  InputType, 
+  ObjectType, 
+  registerEnumType,
+} from '@nestjs/graphql';
 import { ChatType } from '../chat-model/chat-model';
 
 registerEnumType(ChatType, {
@@ -10,8 +17,14 @@ export class ChatGraphQLType {
   @Field(() => ID)
   id!: number;
 
+  @Field()
+  name!: string;
+
   @Field(() => ChatType)
   type!: ChatType;
+
+  @Field()
+  creatorId!: number;
 
   @Field()
   createdAt!: Date;
@@ -54,4 +67,16 @@ export class MessageGraphQLType {
 
   @Field()
   createdAt!: Date;
+}
+
+@InputType()
+export class CreateChatInput {
+  @Field()
+  name!: string;
+
+  @Field(() => ChatType)
+  type!: ChatType;
+
+  @Field(() => [Int])
+  userIds!: number[];
 }

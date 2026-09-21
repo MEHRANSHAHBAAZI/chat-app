@@ -14,7 +14,9 @@ enum ChatType {
 
 model Chat {
   id        Int      @id @default(autoincrement())
+  name      String
   type      ChatType
+  creatorId Int
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
