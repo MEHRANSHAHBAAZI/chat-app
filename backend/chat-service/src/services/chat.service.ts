@@ -1,11 +1,15 @@
 import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from './prisma.service';
+import { ChatMembershipService } from './chat-membership.service';
 import { CreateChatInput } from '../models/graphql-model/chat-graphql-model';
 
 @Injectable()
 export class ChatService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly chatMembershipService: ChatMembershipService,
+  ) {}
 
   health() {
     return { status: 200 };
@@ -17,20 +21,17 @@ export class ChatService {
         name: input.name,
         type: input.type,
         creatorId: userId,
-        members: {
-          create: [
-            {
-              userId,
-            },
-            ...input.userIds
-              .filter((id) => id !== userId)
-              .map((id) => ({
-                userId: id,
-              })),
-          ],
-        },
       },
     });
+
+    const memberIds = [
+      userId,
+      ...input.userIds.filter((id) => id !== userId),
+    ];
+
+    for (const memberId of memberIds) {
+      await this.chatMembershipService.addMember(chat.id, memberId);
+    }
 
     return chat;
   }

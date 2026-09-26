@@ -7,6 +7,7 @@ import { ChatService } from './services/chat.service';
 import { PrismaService } from './services/prisma.service';
 import { ChatResolver } from './resolvers/chat/chat.resolver';
 import { JwtStrategy } from './auth/jwt.strategy';
+import { ChatMembershipService } from './services/chat-membership.service';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { JwtStrategy } from './auth/jwt.strategy';
 
   providers: [
     ChatService,
+    ChatMembershipService,
     PrismaService,
     ChatResolver,
     JwtStrategy,
