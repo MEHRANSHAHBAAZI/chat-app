@@ -35,4 +35,19 @@ export class ChatService {
 
     return chat;
   }
+
+  async getMyChats(userId: number) {
+    return this.prisma.chat.findMany({
+      where: {
+        members: {
+          some: {
+            userId,
+          },
+        },
+      },
+      orderBy: {
+        updatedAt: 'desc',
+      },
+    });
+  }
 }

@@ -10,6 +10,7 @@ describe('ChatService', () => {
   const prismaMock = {
     chat: {
       create: jest.fn(),
+      findMany: jest.fn(),
     },
   };
 
@@ -128,6 +129,96 @@ describe('ChatService', () => {
       expect(
         chatMembershipServiceMock.addMember,
       ).toHaveBeenNthCalledWith(3, 2, 5);
+    });
+  });
+
+  describe('getMyChats', () => {
+    it('should return multiple chats belonging to the current user', async () => {
+      const chats = [
+        {
+          id: 2,
+          name: 'Second Chat',
+          type: 'GROUP',
+          creatorId: 5,
+          createdAt: new Date('2026-09-20T10:00:00Z'),
+          updatedAt: new Date('2026-09-21T10:00:00Z'),
+        },
+        {
+          id: 1,
+          name: 'First Chat',
+          type: 'DIRECT',
+          creatorId: 16,
+          createdAt: new Date('2026-09-19T10:00:00Z'),
+          updatedAt: new Date('2026-09-20T10:00:00Z'),
+        },
+      ];
+
+      prismaMock.chat.findMany.mockResolvedValue(chats);
+
+      const result = await chatService.getMyChats(16);
+
+      expect(prismaMock.chat.findMany).toHaveBeenCalledWith({
+        where: {
+          members: {
+            some: {
+              userId: 16,
+            },
+          },
+        },
+        orderBy: {
+          updatedAt: 'desc',
+        },
+      });
+
+      expect(result).toEqual(chats);
+    });
+
+    it('should return an empty array when the user has no chats', async () => {
+      prismaMock.chat.findMany.mockResolvedValue([]);
+
+      const result = await chatService.getMyChats(99);
+
+      expect(prismaMock.chat.findMany).toHaveBeenCalledWith({
+        where: {
+          members: {
+            some: {
+              userId: 99,
+            },
+          },
+        },
+        orderBy: {
+          updatedAt: 'desc',
+        },
+      });
+
+      expect(result).toEqual([]);
+    });
+
+    it('should only query chats belonging to the requested user', async () => {
+      prismaMock.chat.findMany.mockResolvedValue([]);
+
+      await chatService.getMyChats(16);
+
+      expect(prismaMock.chat.findMany).toHaveBeenCalledWith({
+        where: {
+          members: {
+            some: {
+              userId: 16,
+            },
+          },
+        },
+        orderBy: {
+          updatedAt: 'desc',
+        },
+      });
+
+      expect(prismaMock.chat.findMany).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            userId: expect.any(Number),
+          }),
+        }),
+      );
     });
   });
 });

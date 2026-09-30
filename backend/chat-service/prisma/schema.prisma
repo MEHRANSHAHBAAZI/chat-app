@@ -33,6 +33,8 @@ model ChatMember {
   chat Chat @relation(fields: [chatId], references: [id])
 
   @@unique([chatId, userId])
+  @@index([userId])
+  @@index([chatId])
 }
 
 model Message {
