@@ -50,4 +50,17 @@ export class ChatService {
       },
     });
   }
+
+  async getChatMessages(chatId: number, userId: number) {
+    await this.chatMembershipService.requireMembership(chatId, userId);
+
+    return this.prisma.message.findMany({
+      where: {
+        chatId,
+      },
+      orderBy: {
+        sequenceNumber: 'asc',
+      },
+    });
+  }
 }
