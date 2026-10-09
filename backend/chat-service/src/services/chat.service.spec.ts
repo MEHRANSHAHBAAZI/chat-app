@@ -12,10 +12,14 @@ describe('ChatService', () => {
       create: jest.fn(),
       findMany: jest.fn(),
     },
+    message: {
+      findMany: jest.fn(),
+    },
   };
 
   const chatMembershipServiceMock = {
     addMember: jest.fn(),
+    requireMembership: jest.fn(), 
   };
 
   beforeEach(async () => {
@@ -219,6 +223,68 @@ describe('ChatService', () => {
           }),
         }),
       );
+    });
+  });
+
+  describe('getChatMessages', () => {
+    it('should return chat messages in sequence order for a member', async () => {
+      const messages = [
+        {
+          id: 1,
+          chatId: 14,
+          senderId: 16,
+          content: 'Hello',
+          sequenceNumber: 1,
+          createdAt: new Date('2026-09-30T10:00:00Z'),
+        },
+        {
+          id: 2,
+          chatId: 14,
+          senderId: 17,
+          content: 'Hi',
+          sequenceNumber: 2,
+          createdAt: new Date('2026-09-30T10:01:00Z'),
+        },
+      ];
+
+      chatMembershipServiceMock.requireMembership.mockResolvedValue(
+        undefined,
+      );
+
+      prismaMock.message.findMany.mockResolvedValue(messages);
+
+      const result = await chatService.getChatMessages(14, 16);
+
+      expect(
+        chatMembershipServiceMock.requireMembership,
+      ).toHaveBeenCalledWith(14, 16);
+
+      expect(prismaMock.message.findMany).toHaveBeenCalledWith({
+        where: {
+          chatId: 14,
+        },
+        orderBy: {
+          sequenceNumber: 'asc',
+        },
+      });
+
+      expect(result).toEqual(messages);
+    });
+
+    it('should not return messages when the user is not a member', async () => {
+      const error = new Error('You are not a member of this chat.');
+
+      chatMembershipServiceMock.requireMembership.mockRejectedValue(error);
+
+      await expect(
+        chatService.getChatMessages(14, 5),
+      ).rejects.toThrow('You are not a member of this chat.');
+
+      expect(
+        chatMembershipServiceMock.requireMembership,
+      ).toHaveBeenCalledWith(14, 5);
+
+      expect(prismaMock.message.findMany).not.toHaveBeenCalled();
     });
   });
 });

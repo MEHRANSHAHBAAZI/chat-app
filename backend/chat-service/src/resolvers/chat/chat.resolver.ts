@@ -11,6 +11,7 @@ import { JwtAuthGuard } from '../../auth/jwt.guard';
 import {
   ChatGraphQLType,
   CreateChatInput,
+  MessageGraphQLType,
 } from '../../models/graphql-model/chat-graphql-model';
 import { ChatService } from '../../services/chat.service';
 
@@ -36,6 +37,17 @@ export class ChatResolver {
       ...chat,
       type: chat.type as ChatGraphQLType['type'],
     }));
+  }
+
+  @Query(() => [MessageGraphQLType])
+  @UseGuards(JwtAuthGuard)
+  async chatMessages(
+    @Args('chatId', { type: () => Number }) chatId: number,
+    @Context() context: any,
+  ): Promise<MessageGraphQLType[]> {
+    const userId = context.req.user.userId;
+
+    return this.chatService.getChatMessages(chatId, userId);
   }
 
   @Mutation(() => ChatGraphQLType)

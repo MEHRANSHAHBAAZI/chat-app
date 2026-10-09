@@ -13,6 +13,7 @@ describe('ChatResolver', () => {
 
   const chatServiceMock = {
     getMyChats: jest.fn(),
+    getChatMessages: jest.fn(),
     createChat: jest.fn(),
   };
 
@@ -112,6 +113,79 @@ describe('ChatResolver', () => {
       const result = await chatResolver.myChats(context);
 
       expect(chatServiceMock.getMyChats).toHaveBeenCalledWith(99);
+      expect(result).toEqual([]);
+    });
+  });
+  describe('chatMessages', () => {
+    it('should get the current user id from JWT and return chat messages', async () => {
+      const messages = [
+        {
+          id: 1,
+          chatId: 14,
+          senderId: 16,
+          content: 'Hello',
+          sequenceNumber: 1,
+          createdAt: new Date('2026-09-30T10:00:00Z'),
+        },
+        {
+          id: 2,
+          chatId: 14,
+          senderId: 17,
+          content: 'Hi',
+          sequenceNumber: 2,
+          createdAt: new Date('2026-09-30T10:01:00Z'),
+        },
+      ];
+
+      chatServiceMock.getChatMessages.mockResolvedValue(messages);
+
+      const context = {
+        req: {
+          user: {
+            userId: 16,
+          },
+        },
+      };
+
+      const result = await chatResolver.chatMessages(14, context);
+
+      expect(chatServiceMock.getChatMessages).toHaveBeenCalledWith(14, 16);
+      expect(result).toEqual(messages);
+    });
+    it('should use the userId from JWT, not a client-provided userId', async () => {
+      chatServiceMock.getChatMessages.mockResolvedValue([]);
+
+      const context = {
+        req: {
+          user: {
+            userId: 16,
+          },
+        },
+      };
+
+      await chatResolver.chatMessages(14, context);
+
+      expect(chatServiceMock.getChatMessages).toHaveBeenCalledWith(14, 16);
+      expect(chatServiceMock.getChatMessages).not.toHaveBeenCalledWith(
+        14,
+        5,
+      );
+    });
+
+    it('should return an empty array when the chat has no messages', async () => {
+      chatServiceMock.getChatMessages.mockResolvedValue([]);
+
+      const context = {
+        req: {
+          user: {
+            userId: 16,
+          },
+        },
+      };
+
+      const result = await chatResolver.chatMessages(14, context);
+
+      expect(chatServiceMock.getChatMessages).toHaveBeenCalledWith(14, 16);
       expect(result).toEqual([]);
     });
   });
