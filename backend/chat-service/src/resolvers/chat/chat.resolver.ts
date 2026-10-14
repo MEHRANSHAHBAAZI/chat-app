@@ -12,6 +12,7 @@ import {
   ChatGraphQLType,
   CreateChatInput,
   MessageGraphQLType,
+  SendMessageInput,
 } from '../../models/graphql-model/chat-graphql-model';
 import { ChatService } from '../../services/chat.service';
 
@@ -64,5 +65,21 @@ export class ChatResolver {
       ...chat,
       type: chat.type as ChatGraphQLType['type'],
     };
+  }
+
+  @Mutation(() => MessageGraphQLType)
+  @UseGuards(JwtAuthGuard)
+  async sendMessage(
+    @Args('input') input: SendMessageInput,
+    @Context() context: any,
+  ): Promise<MessageGraphQLType> {
+    const userId = context.req.user.userId;
+
+    return this.chatService.sendMessage(
+      input.chatId,
+      userId,
+      input.content,
+      input.clientMessageId,
+    );
   }
 }
