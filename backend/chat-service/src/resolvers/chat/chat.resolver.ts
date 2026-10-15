@@ -73,13 +73,14 @@ export class ChatResolver {
     @Args('input') input: SendMessageInput,
     @Context() context: any,
   ): Promise<MessageGraphQLType> {
-    const userId = context.req.user.userId;
+    const { chatId, content, clientMessageId } = input;
+    const userId = context.req?.user?.userId;
 
     return this.chatService.sendMessage(
-      input.chatId,
+      chatId,
       userId,
-      input.content,
-      input.clientMessageId,
+      content,
+      clientMessageId
     );
   }
 }
