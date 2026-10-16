@@ -11,15 +11,18 @@ describe('ChatService', () => {
     chat: {
       create: jest.fn(),
       findMany: jest.fn(),
+      findUnique: jest.fn(),
     },
     message: {
       findMany: jest.fn(),
+      findUnique: jest.fn(),
     },
+    $transaction: jest.fn(),
   };
 
   const chatMembershipServiceMock = {
     addMember: jest.fn(),
-    requireMembership: jest.fn(), 
+    requireMembership: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -40,6 +43,24 @@ describe('ChatService', () => {
     }).compile();
 
     chatService = module.get<ChatService>(ChatService);
+
+
+    prismaMock.$transaction.mockImplementation(
+      (callback: (tx: any) => Promise<any>) =>
+        callback({
+          $executeRaw: jest.fn().mockResolvedValue(1),
+          chatMessageCounter: {
+            upsert: jest.fn().mockResolvedValue({
+              chatId: 14,
+              lastSequence: 1,
+            }),
+        },
+        message: {
+          findUnique: jest.fn().mockResolvedValue(null),
+          create: jest.fn(),
+        },
+      }),
+    );
   });
 
   it('should return the health status', () => {
@@ -285,6 +306,151 @@ describe('ChatService', () => {
       ).toHaveBeenCalledWith(14, 5);
 
       expect(prismaMock.message.findMany).not.toHaveBeenCalled();
+    });
+  });
+
+
+  describe('sendMessage', () => {
+    it('should create a message for a chat member', async () => {
+      const message = {
+        id: 1,
+        chatId: 14,
+        senderId: 16,
+        content: 'Hello',
+        clientMessageId: 'client-msg-1',
+        sequenceNumber: 1,
+        createdAt: new Date(),
+      };
+
+      prismaMock.chat.findUnique.mockResolvedValue({ id: 14 });
+      chatMembershipServiceMock.requireMembership.mockResolvedValue(undefined);
+
+      // Mock the create operation inside the transaction
+      prismaMock.$transaction.mockImplementation(
+        (callback: (tx: any) => Promise<any>) =>
+          callback({
+            $executeRaw: jest.fn().mockResolvedValue(1),
+            chatMessageCounter: {
+              upsert: jest.fn().mockResolvedValue({
+                chatId: 14,
+                lastSequence: 1,
+              }),
+            },
+            message: {
+              findUnique: jest.fn().mockResolvedValue(null),
+              create: jest.fn().mockResolvedValue(message),
+            },
+          }),
+      );
+
+      const result = await chatService.sendMessage(
+        14,
+        16,
+        'Hello',
+        'client-msg-1',
+      );
+
+      expect(prismaMock.chat.findUnique).toHaveBeenCalledWith({
+        where: { id: 14 },
+        select: { id: true },
+      });
+
+      expect(chatMembershipServiceMock.requireMembership).toHaveBeenCalledWith(
+        14,
+        16,
+      );
+
+      expect(result).toEqual(message);
+    });
+
+    it('should reject empty message content', async () => {
+      await expect(
+        chatService.sendMessage(14, 16, '   ', 'client-msg-2'),
+      ).rejects.toThrow('Message content cannot be empty');
+
+      expect(prismaMock.chat.findUnique).not.toHaveBeenCalled();
+      expect(prismaMock.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('should reject message content exceeding 4000 characters', async () => {
+      const longContent = 'a'.repeat(4001);
+
+      await expect(
+        chatService.sendMessage(14, 16, longContent, 'client-msg-3'),
+      ).rejects.toThrow('Message content cannot exceed 4000 characters');
+
+      expect(prismaMock.chat.findUnique).not.toHaveBeenCalled();
+      expect(prismaMock.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('should reject when the chat does not exist', async () => {
+      prismaMock.chat.findUnique.mockResolvedValue(null);
+
+      await expect(
+        chatService.sendMessage(999, 16, 'Hello', 'client-msg-4'),
+      ).rejects.toThrow('Chat not found');
+
+      expect(chatMembershipServiceMock.requireMembership).not.toHaveBeenCalled();
+      expect(prismaMock.$transaction).not.toHaveBeenCalled();
+    });
+
+
+    it('should reject when the user is not a member of the chat', async () => {
+      prismaMock.chat.findUnique.mockResolvedValue({ id: 14 });
+
+      chatMembershipServiceMock.requireMembership.mockRejectedValue(
+        new Error('You are not a member of this chat'),
+      );
+
+      await expect(
+        chatService.sendMessage(14, 99, 'Hello', 'client-msg-5'),
+      ).rejects.toThrow('You are not a member of this chat');
+
+      expect(chatMembershipServiceMock.requireMembership).toHaveBeenCalledWith(
+        14,
+        99,
+      );
+      expect(prismaMock.$transaction).not.toHaveBeenCalled();
+    });
+
+
+    it('should return the existing message for a duplicate clientMessageId', async () => {
+      const existingMessage = {
+        id: 7,
+        chatId: 14,
+        senderId: 16,
+        content: 'Hello',
+        clientMessageId: 'client-msg-6',
+        sequenceNumber: 1,
+        createdAt: new Date(),
+      };
+
+      prismaMock.chat.findUnique.mockResolvedValue({ id: 14 });
+
+      chatMembershipServiceMock.requireMembership.mockResolvedValue(undefined);
+
+      prismaMock.$transaction.mockImplementation(
+        (callback: (tx: any) => Promise<any>) =>
+          callback({
+            $executeRaw: jest.fn().mockResolvedValue(1),
+            chatMessageCounter: {
+              upsert: jest.fn(),
+            },
+            message: {
+              findUnique: jest.fn().mockResolvedValue(existingMessage),
+              create: jest.fn(),
+            },
+          }),
+      );
+
+      const result = await chatService.sendMessage(
+        14,
+        16,
+        'Hello',
+        'client-msg-6',
+      );
+
+      expect(result).toEqual(existingMessage);
     });
   });
 });

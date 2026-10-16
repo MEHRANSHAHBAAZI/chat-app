@@ -80,3 +80,15 @@ export class CreateChatInput {
   @Field(() => [Int])
   userIds!: number[];
 }
+
+@InputType()
+export class SendMessageInput {
+  @Field(() => Int)
+  chatId!: number;
+
+  @Field()
+  content!: string;
+
+  @Field()
+  clientMessageId!: string;
+}
