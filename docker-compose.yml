@@ -27,6 +27,18 @@ services:
     depends_on:
       - postgres
 
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
   chat-service:
     build:
       context: ./backend/chat-service
@@ -40,6 +52,9 @@ services:
       DATABASE_PASSWORD: postgres
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/chat_service
       JWT_SECRET: chat-app-jwt-secret-2026
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ""
     ports:
       - "3002:3002"
     depends_on:
@@ -64,4 +79,7 @@ services:
       - ./:/workspace
     depends_on:
       - user-service
+
+volumes:
+  redis_data:
       
