@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { GraphQLModule } from '@nestjs/graphql';
+import { RedisModule } from './redis/redis.module';
 import {
   ApolloDriver,
   ApolloDriverConfig,
@@ -23,6 +24,7 @@ import { formattedError } from './utilities/utils';
     }),
 
     ChatModule,
+    RedisModule,
   ],
 })
 export class AppModule {}
