@@ -1,10 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
-
-
 jest.mock('../auth/jwt.guard', () => ({
   JwtAuthGuard: class MockJwtAuthGuard {},
 }));
-
+import { CHAT_PUB_SUB } from '../events/chat-pubsub.provider';
 import { ChatResolver } from './chat/chat.resolver';
 import { ChatService } from '../services/chat.service';
 
@@ -26,6 +24,13 @@ describe('ChatResolver', () => {
         {
           provide: ChatService,
           useValue: chatServiceMock,
+        },
+        {
+          provide: CHAT_PUB_SUB,
+          useValue: {
+            publish: jest.fn().mockResolvedValue(undefined),
+            asyncIterableIterator: jest.fn(),
+          },
         },
       ],
     }).compile();

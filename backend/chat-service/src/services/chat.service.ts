@@ -7,12 +7,15 @@ import {
   NotFoundException,
   Injectable,
 } from '@nestjs/common';
+import { MessageCreatedEvent } from '../events/chat-event.types';
+import { ChatEventPublisher } from '../events/chat-event.publisher';
 
 @Injectable()
 export class ChatService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly chatMembershipService: ChatMembershipService,
+    private readonly chatEventPublisher: ChatEventPublisher,
   ) {}
 
   private async getNextSequenceNumber(
@@ -93,29 +96,35 @@ export class ChatService {
     clientMessageId: string,
   ) {
     const normalizedContent = content.trim();
+
     if (!normalizedContent) {
       throw new BadRequestException('Message content cannot be empty');
     }
+
     if (normalizedContent.length > 4000) {
       throw new BadRequestException(
         'Message content cannot exceed 4000 characters',
       );
     }
+
     const chat = await this.prisma.chat.findUnique({
       where: { id: chatId },
       select: { id: true },
     });
+
     if (!chat) {
       throw new NotFoundException('Chat not found');
     }
+
     await this.chatMembershipService.requireMembership(chatId, userId);
 
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`
         SELECT pg_advisory_xact_lock(
           hashtext(${`${chatId}:${userId}:${clientMessageId}`})::bigint
         )
       `;
+
       const existingMessage = await tx.message.findUnique({
         where: {
           chatId_senderId_clientMessageId: {
@@ -127,12 +136,15 @@ export class ChatService {
       });
 
       if (existingMessage) {
-        return existingMessage;
+        return {
+          message: existingMessage,
+          created: false,
+        };
       }
 
       const sequenceNumber = await this.getNextSequenceNumber(tx, chatId);
 
-      return tx.message.create({
+      const message = await tx.message.create({
         data: {
           chatId,
           senderId: userId,
@@ -141,6 +153,34 @@ export class ChatService {
           sequenceNumber,
         },
       });
+
+      return {
+        message,
+        created: true,
+      };
     });
+
+    if (result.created) {
+      const message = result.message;
+
+      const event: MessageCreatedEvent = {
+        eventId: `${message.id}-${message.createdAt.getTime()}`,
+        eventType: 'message.created',
+        chatId: message.chatId,
+        occurredAt: new Date().toISOString(),
+        message: {
+          id: message.id,
+          chatId: message.chatId,
+          senderId: message.senderId,
+          content: message.content,
+          sequenceNumber: message.sequenceNumber,
+          createdAt: message.createdAt.toISOString(),
+        },
+      };
+
+      await this.chatEventPublisher.publishMessageCreated(event);
+    }
+
+    return result.message;
   }
 }

@@ -1,8 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
-
 import { ChatService } from './chat.service';
 import { ChatMembershipService } from './chat-membership.service';
 import { PrismaService } from './prisma.service';
+import { ChatEventPublisher } from '../events/chat-event.publisher';
 
 describe('ChatService', () => {
   let chatService: ChatService;
@@ -18,6 +18,10 @@ describe('ChatService', () => {
       findUnique: jest.fn(),
     },
     $transaction: jest.fn(),
+  };
+
+  const chatEventPublisherMock = {
+    publishMessageCreated: jest.fn().mockResolvedValue(undefined),
   };
 
   const chatMembershipServiceMock = {
@@ -39,6 +43,10 @@ describe('ChatService', () => {
           provide: ChatMembershipService,
           useValue: chatMembershipServiceMock,
         },
+        {
+          provide: ChatEventPublisher,
+          useValue: chatEventPublisherMock,
+        }
       ],
     }).compile();
 
@@ -361,6 +369,21 @@ describe('ChatService', () => {
       );
 
       expect(result).toEqual(message);
+
+      expect(chatEventPublisherMock.publishMessageCreated).toHaveBeenCalledWith({
+        eventId: `${message.id}-${message.createdAt.getTime()}`,
+        eventType: 'message.created',
+        chatId: message.chatId,
+        occurredAt: expect.any(String),
+        message: {
+          id: message.id,
+          chatId: message.chatId,
+          senderId: message.senderId,
+          content: message.content,
+          sequenceNumber: message.sequenceNumber,
+          createdAt: message.createdAt.toISOString(),
+        },
+      });
     });
 
     it('should reject empty message content', async () => {
@@ -451,6 +474,7 @@ describe('ChatService', () => {
       );
 
       expect(result).toEqual(existingMessage);
+      expect(chatEventPublisherMock.publishMessageCreated).not.toHaveBeenCalled();
     });
   });
 });
