@@ -1,4 +1,3 @@
-
 import { Injectable } from '@nestjs/common';
 import { RedisService } from '../redis/redis.service';
 import { MessageCreatedEvent } from './chat-event.types';
@@ -10,7 +9,15 @@ export class ChatEventPublisher {
   async publishMessageCreated(
     event: MessageCreatedEvent,
   ): Promise<void> {
-    const payload = JSON.stringify(event);
+    let payload: string;
+
+    try {
+      payload = JSON.stringify(event);
+    } catch (error) {
+      throw new Error(`Failed to serialize event: ${
+        error instanceof Error ? error.message : String(error)
+      }`);
+    }
 
     await this.redisService
       .getClient()
