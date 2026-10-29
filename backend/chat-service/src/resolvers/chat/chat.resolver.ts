@@ -1,12 +1,15 @@
-import { UseGuards } from '@nestjs/common';
+import { UseGuards, Inject } from '@nestjs/common';
 import {
   Args,
   Context,
+  Int,
   Mutation,
   Query,
   Resolver,
+  Subscription,
 } from '@nestjs/graphql';
-
+import { PubSub } from 'graphql-subscriptions';
+import { CHAT_PUB_SUB } from '../../events/chat-pubsub.provider';
 import { JwtAuthGuard } from '../../auth/jwt.guard';
 import {
   ChatGraphQLType,
@@ -18,7 +21,9 @@ import { ChatService } from '../../services/chat.service';
 
 @Resolver(() => ChatGraphQLType)
 export class ChatResolver {
-  constructor(private readonly chatService: ChatService) {}
+  constructor(private readonly chatService: ChatService,
+    @Inject(CHAT_PUB_SUB) private readonly pubSub: PubSub
+  ) {}
 
   @Query(() => String)
   health(): string {
@@ -81,6 +86,17 @@ export class ChatResolver {
       userId,
       content,
       clientMessageId
+    );
+  }
+  @Subscription(() => MessageGraphQLType, {
+    filter: (payload, variables) =>
+      payload.messageCreated.chatId === variables.chatId,
+  })
+  messageCreated(
+    @Args('chatId', { type: () => Int }) chatId: number,
+  ) {
+    return this.pubSub.asyncIterableIterator(
+      `chat.${chatId}.messageCreated`,
     );
   }
 }

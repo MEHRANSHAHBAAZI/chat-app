@@ -19,8 +19,10 @@ import { formattedError } from './utilities/utils';
     GraphQLModule.forRoot<ApolloDriverConfig>({
       driver: ApolloDriver,
       autoSchemaFile: true,
-
       formatError: formattedError,
+      subscriptions: {
+        'graphql-ws': true,
+      },
     }),
 
     ChatModule,
