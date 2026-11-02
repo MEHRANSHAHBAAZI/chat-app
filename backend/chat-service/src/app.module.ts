@@ -8,6 +8,8 @@ import {
 import { ConfigModule } from '@nestjs/config';
 import { ChatModule } from './chat.module';
 import { formattedError } from './utilities/utils';
+import { JwtService } from '@nestjs/jwt';
+import { createWsOnConnect } from './auth/ws-auth';
 
 @Module({
   imports: [
@@ -16,17 +18,37 @@ import { formattedError } from './utilities/utils';
       isGlobal: true,
     }),
 
-    GraphQLModule.forRoot<ApolloDriverConfig>({
+    GraphQLModule.forRootAsync<ApolloDriverConfig>({
       driver: ApolloDriver,
-      autoSchemaFile: true,
-      formatError: formattedError,
-      subscriptions: {
-        'graphql-ws': true,
-      },
+      imports: [ChatModule],
+      inject: [JwtService],
+
+      useFactory: (jwtService: JwtService) => ({
+        driver: ApolloDriver,
+        autoSchemaFile: true,
+        formatError: formattedError,
+        context: (context: any) => {
+          if (context?.extra) {
+            return {
+              user: context.extra.user,
+            };
+          }
+          return {
+            req: context.req,
+            res: context.res,
+          };
+        },
+
+        subscriptions: {
+          'graphql-ws': {
+            onConnect: createWsOnConnect(jwtService),
+          },
+        },
+      }),
     }),
 
     ChatModule,
     RedisModule,
   ],
 })
-export class AppModule {}
+export class AppModule { }

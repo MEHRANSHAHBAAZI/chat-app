@@ -1,4 +1,3 @@
-
 import {
   Injectable,
   Logger,
@@ -63,7 +62,12 @@ export class ChatEventSubscriber
 
     await this.pubSub.publish(
       `chat.${event.chatId}.messageCreated`,
-      event.message,
+      {
+        messageCreated:{
+          ...event.message,
+          createdAt: new Date(event.message.createdAt),
+        }
+      }
     );
   }
 
