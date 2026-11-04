@@ -1,4 +1,4 @@
-import { UseGuards, Inject } from '@nestjs/common';
+import { UseGuards, Inject, UnauthorizedException } from '@nestjs/common';
 import {
   Args,
   Context,
@@ -18,12 +18,15 @@ import {
   SendMessageInput,
 } from '../../models/graphql-model/chat-graphql-model';
 import { ChatService } from '../../services/chat.service';
+import { ChatMembershipService } from '../../services/chat-membership.service';
 
 @Resolver(() => ChatGraphQLType)
 export class ChatResolver {
-  constructor(private readonly chatService: ChatService,
+  constructor(
+    private readonly chatService: ChatService,
+    private readonly chatMembershipService: ChatMembershipService,
     @Inject(CHAT_PUB_SUB) private readonly pubSub: PubSub
-  ) {}
+  ) { }
 
   @Query(() => String)
   health(): string {
@@ -92,9 +95,18 @@ export class ChatResolver {
     filter: (payload, variables) =>
       payload.messageCreated.chatId === variables.chatId,
   })
-  messageCreated(
+  async messageCreated(
     @Args('chatId', { type: () => Int }) chatId: number,
+    @Context() context: any,
   ) {
+    const userId = context.user?.userId;
+
+    if (!userId) {
+      throw new UnauthorizedException();
+    }
+
+    await this.chatMembershipService.requireMembership(chatId, userId);
+
     return this.pubSub.asyncIterableIterator(
       `chat.${chatId}.messageCreated`,
     );

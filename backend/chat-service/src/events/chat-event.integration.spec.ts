@@ -89,12 +89,14 @@ describe('ChatEvent Redis integration', () => {
     };
 
     try {
-      await publisher.publishMessageCreated(event);
-
-      const [resultA, resultB] = await Promise.all([
+      const resultPromise = Promise.all([
         iteratorA.next(),
         iteratorB.next(),
       ]);
+
+      await publisher.publishMessageCreated(event);
+
+      const [resultA, resultB] = await resultPromise;
 
       expect(resultA.done).toBe(false);
       expect(resultB.done).toBe(false);

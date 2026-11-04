@@ -10,12 +10,16 @@ import { ChatMembershipService } from './services/chat-membership.service';
 import { ChatEventPublisher } from './events/chat-event.publisher';
 import { ChatEventSubscriber } from './events/chat-event.subscriber';
 import { chatPubSubProvider } from './events/chat-pubsub.provider';
+import { JwtModule } from '@nestjs/jwt';
 
 @Module({
   imports: [
     ConfigModule.forRoot(),
     PassportModule.register({
       defaultStrategy: 'jwt',
+    }),
+    JwtModule.register({
+      secret: process.env.JWT_SECRET,
     }),
   ],
 
@@ -31,5 +35,8 @@ import { chatPubSubProvider } from './events/chat-pubsub.provider';
     ChatEventSubscriber,
     chatPubSubProvider,
   ],
+  exports:[
+    JwtModule
+  ]
 })
 export class ChatModule {}

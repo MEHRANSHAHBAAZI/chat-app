@@ -1,10 +1,15 @@
+
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
+
 jest.mock('../auth/jwt.guard', () => ({
   JwtAuthGuard: class MockJwtAuthGuard {},
 }));
+
 import { CHAT_PUB_SUB } from '../events/chat-pubsub.provider';
 import { ChatResolver } from './chat/chat.resolver';
 import { ChatService } from '../services/chat.service';
+import { ChatMembershipService } from '../services/chat-membership.service';
 
 describe('ChatResolver', () => {
   let chatResolver: ChatResolver;
@@ -15,8 +20,20 @@ describe('ChatResolver', () => {
     createChat: jest.fn(),
   };
 
+  const chatMembershipServiceMock = {
+    requireMembership: jest.fn(),
+  };
+
+  const pubSubMock = {
+    publish: jest.fn(),
+    asyncIterableIterator: jest.fn(),
+  };
+
   beforeEach(async () => {
-    jest.clearAllMocks();
+    jest.resetAllMocks();
+
+    chatMembershipServiceMock.requireMembership.mockResolvedValue(undefined);
+    pubSubMock.publish.mockResolvedValue(undefined);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -26,11 +43,12 @@ describe('ChatResolver', () => {
           useValue: chatServiceMock,
         },
         {
+          provide: ChatMembershipService,
+          useValue: chatMembershipServiceMock,
+        },
+        {
           provide: CHAT_PUB_SUB,
-          useValue: {
-            publish: jest.fn().mockResolvedValue(undefined),
-            asyncIterableIterator: jest.fn(),
-          },
+          useValue: pubSubMock,
         },
       ],
     }).compile();
@@ -72,7 +90,6 @@ describe('ChatResolver', () => {
       const result = await chatResolver.myChats(context);
 
       expect(chatServiceMock.getMyChats).toHaveBeenCalledWith(16);
-
       expect(result).toEqual(chats);
     });
 
@@ -121,6 +138,7 @@ describe('ChatResolver', () => {
       expect(result).toEqual([]);
     });
   });
+
   describe('chatMessages', () => {
     it('should get the current user id from JWT and return chat messages', async () => {
       const messages = [
@@ -157,6 +175,7 @@ describe('ChatResolver', () => {
       expect(chatServiceMock.getChatMessages).toHaveBeenCalledWith(14, 16);
       expect(result).toEqual(messages);
     });
+
     it('should use the userId from JWT, not a client-provided userId', async () => {
       chatServiceMock.getChatMessages.mockResolvedValue([]);
 
@@ -192,6 +211,62 @@ describe('ChatResolver', () => {
 
       expect(chatServiceMock.getChatMessages).toHaveBeenCalledWith(14, 16);
       expect(result).toEqual([]);
+    });
+  });
+
+  describe('messageCreated', () => {
+    it('should allow an authenticated chat member to subscribe', async () => {
+      const iterator = {} as ReturnType<
+        typeof pubSubMock.asyncIterableIterator
+      >;
+
+      pubSubMock.asyncIterableIterator.mockReturnValue(iterator);
+
+      const context = {
+        user: {
+          userId: 16,
+        },
+      };
+
+      const result = await chatResolver.messageCreated(14, context);
+
+      expect(chatMembershipServiceMock.requireMembership)
+        .toHaveBeenCalledWith(14, 16);
+
+      expect(pubSubMock.asyncIterableIterator)
+        .toHaveBeenCalledWith('chat.14.messageCreated');
+
+      expect(result).toBe(iterator);
+    });
+
+    it('should reject an unauthenticated user', async () => {
+      await expect(
+        chatResolver.messageCreated(14, { user: undefined }),
+      ).rejects.toThrow(UnauthorizedException);
+
+      expect(chatMembershipServiceMock.requireMembership)
+        .not.toHaveBeenCalled();
+
+      expect(pubSubMock.asyncIterableIterator)
+        .not.toHaveBeenCalled();
+    });
+
+    it('should reject a user who is not a chat member', async () => {
+      chatMembershipServiceMock.requireMembership.mockRejectedValueOnce(
+        new ForbiddenException('You are not a member of this chat.'),
+      );
+
+      await expect(
+        chatResolver.messageCreated(14, {
+          user: { userId: 16 },
+        }),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(chatMembershipServiceMock.requireMembership)
+        .toHaveBeenCalledWith(14, 16);
+
+      expect(pubSubMock.asyncIterableIterator)
+        .not.toHaveBeenCalled();
     });
   });
 });
