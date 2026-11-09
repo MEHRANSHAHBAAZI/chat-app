@@ -14,12 +14,15 @@ enum ChatType {
 
 model Chat {
   id        Int      @id @default(autoincrement())
+  name      String
   type      ChatType
+  creatorId Int
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   members  ChatMember[]
   messages Message[]
+  messagesCounter ChatMessageCounter?
 }
 
 model ChatMember {
@@ -29,15 +32,30 @@ model ChatMember {
   joinedAt DateTime @default(now())
 
   chat Chat @relation(fields: [chatId], references: [id])
+
+  @@unique([chatId, userId])
+  @@index([userId])
+  @@index([chatId])
 }
 
 model Message {
-  id             Int      @id @default(autoincrement())
-  chatId         Int
-  senderId       Int
-  content        String
-  sequenceNumber Int
-  createdAt      DateTime @default(now())
+  id              Int      @id @default(autoincrement())
+  chatId          Int
+  senderId        Int
+  content         String
+  sequenceNumber  Int
+  clientMessageId String
+  createdAt       DateTime @default(now())
 
   chat Chat @relation(fields: [chatId], references: [id])
-} 
+
+  @@unique([chatId, sequenceNumber])
+  @@unique([chatId, senderId, clientMessageId])
+}
+
+model ChatMessageCounter {
+  chatId      Int @id
+  lastSequence Int @default(0)
+
+  chat Chat @relation(fields: [chatId], references: [id])
+}
