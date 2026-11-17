@@ -9,6 +9,8 @@ import ChatListPage from '../pages/ChatListPage'
 import ChatRoomPage from '../pages/ChatRoomPage'
 import NotFoundPage from '../pages/NotFoundPage'
 
+import ProtectedRoute from '../features/auth/components/ProtectedRoute'
+
 function AppRouter() {
   return (
     <BrowserRouter>
@@ -18,9 +20,11 @@ function AppRouter() {
           <Route path="/register" element={<RegisterPage />} />
         </Route>
 
-        <Route element={<MainLayout />}>
-          <Route path="/chats" element={<ChatListPage />} />
-          <Route path="/chats/:chatId" element={<ChatRoomPage />} />
+        <Route element={<ProtectedRoute />}>
+          <Route element={<MainLayout />}>
+            <Route path="/chats" element={<ChatListPage />} />
+            <Route path="/chats/:chatId" element={<ChatRoomPage />} />
+          </Route>
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />

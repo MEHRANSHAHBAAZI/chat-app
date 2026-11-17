@@ -9,7 +9,7 @@ import {
 import { apolloErrorLink } from './apollo-error-link'
 import { getAccessToken } from './token-storage'
 
-const authLink = new ApolloLink((operation, forward) => {
+export const authLink = new ApolloLink((operation, forward) => {
   const token = getAccessToken()
 
   operation.setContext(({ headers = {} }) => ({
