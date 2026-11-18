@@ -25,16 +25,25 @@ export function getStoredUser(): AuthenticatedUser | null {
     if (typeof parsed !== 'object' || parsed === null) {
       return null
     }
-
+    
     const user = parsed as Record<string, unknown>
 
+    const {
+      id,
+      username,
+      displayName,
+      email,
+      createdAt,
+      updatedAt,
+    } = user
+
     const isValid =
-      typeof user.id === 'string' &&
-      typeof user.username === 'string' &&
-      typeof user.displayName === 'string' &&
-      (typeof user.email === 'string' || user.email === null) &&
-      typeof user.createdAt === 'string' &&
-      typeof user.updatedAt === 'string'
+      typeof id === 'string' &&
+      typeof username === 'string' &&
+      typeof displayName === 'string' &&
+      (typeof email === 'string' || email === null) &&
+      typeof createdAt === 'string' &&
+      typeof updatedAt === 'string'
 
     return isValid ? (parsed as AuthenticatedUser) : null
   } catch {
