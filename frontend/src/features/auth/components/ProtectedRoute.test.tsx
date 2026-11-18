@@ -5,6 +5,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import ProtectedRoute from './ProtectedRoute'
 import { AuthProvider } from '../context/AuthContext'
 import type { AuthenticatedUser } from '../types/auth.types'
+import { ROUTES } from '../../../routes/routes.constants'
+
 import {
   setAccessToken,
   setStoredUser,
@@ -21,15 +23,31 @@ const testUser: AuthenticatedUser = {
   updatedAt: '2026-01-01T10:00:00.000Z',
 }
 
+const testChatRoomPath = ROUTES.ChatRoom.replace(
+  ':chatId',
+  'chat-123',
+)
+
 function renderRoutes(initialPath: string) {
   return render(
     <MemoryRouter initialEntries={[initialPath]}>
       <AuthProvider>
         <Routes>
-          <Route path="/login" element={<h1>Login page</h1>} />
+          <Route
+            path={ROUTES.Login}
+            element={<h1>Login page</h1>}
+          />
+
           <Route element={<ProtectedRoute />}>
-            <Route path="/chats" element={<h1>Chat list page</h1>} />
-            <Route path="/chats/:chatId" element={<h1>Chat room page</h1>} />
+            <Route
+              path={ROUTES.Chats}
+              element={<h1>Chat list page</h1>}
+            />
+
+            <Route
+              path={ROUTES.ChatRoom}
+              element={<h1>Chat room page</h1>}
+            />
           </Route>
         </Routes>
       </AuthProvider>
@@ -42,12 +60,14 @@ describe('ProtectedRoute', () => {
     sessionStorage.clear()
   })
 
-  it.each(['/chats', '/chats/chat-123'])(
+  it.each([ROUTES.Chats, testChatRoomPath])(
     'redirects unauthenticated users from %s to login',
     (path) => {
       renderRoutes(path)
 
-      expect(screen.getByRole('heading', { name: 'Login page' })).toBeInTheDocument()
+      expect(
+        screen.getByRole('heading', { name: 'Login page' }),
+      ).toBeInTheDocument()
     },
   )
 
@@ -55,17 +75,21 @@ describe('ProtectedRoute', () => {
     setAccessToken('test-token')
     setStoredUser(testUser)
 
-    renderRoutes('/chats')
+    renderRoutes(ROUTES.Chats)
 
-    expect(screen.getByRole('heading', { name: 'Chat list page' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Chat list page' }),
+    ).toBeInTheDocument()
   })
 
   it('allows an authenticated user to access a chat room', () => {
     setAccessToken('test-token')
     setStoredUser(testUser)
 
-    renderRoutes('/chats/chat-123')
+    renderRoutes(testChatRoomPath)
 
-    expect(screen.getByRole('heading', { name: 'Chat room page' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Chat room page' }),
+    ).toBeInTheDocument()
   })
 })
