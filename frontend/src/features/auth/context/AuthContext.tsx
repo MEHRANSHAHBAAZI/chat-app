@@ -7,7 +7,11 @@ import {
   type ReactNode,
 } from 'react'
 
-import type { AuthenticatedUser } from '../types/auth.types'
+import type {
+  AuthenticatedUser,
+  AuthSession,
+  AuthContextType,
+} from '../types/auth.types'
 
 import {
   AUTH_SESSION_CLEARED_EVENT,
@@ -17,18 +21,6 @@ import {
   setAccessToken,
   setStoredUser,
 } from '../../../lib/token-storage'
-
-interface AuthSession {
-  accessToken: string
-  user: AuthenticatedUser
-}
-
-interface AuthContextType {
-  user: AuthenticatedUser | null
-  isAuthenticated: boolean
-  login: (accessToken: string, user: AuthenticatedUser) => void
-  logout: () => void
-}
 
 export const AuthContext = createContext<AuthContextType | undefined>(
   undefined,
