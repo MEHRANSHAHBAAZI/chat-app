@@ -10,11 +10,7 @@ import {
   type LoginFormValues,
 } from '../validation/auth.schemas'
 
-interface LoginFormProps {
-  onSubmit: (values: LoginFormValues) => Promise<void>
-  loading: boolean
-  serverError?: string
-}
+import type { LoginFormProps } from '../types/auth-form.types'
 
 function LoginForm({
   onSubmit,

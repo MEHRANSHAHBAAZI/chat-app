@@ -10,12 +10,7 @@ import {
   type RegisterFormValues,
 } from '../validation/auth.schemas'
 
-interface RegisterFormProps {
-  onSubmit: (values: RegisterFormValues) => Promise<void>
-  loading: boolean
-  serverError?: string
-}
-
+import type { RegisterFormProps } from '../types/auth-form.types'
 function RegisterForm({
   onSubmit,
   loading,
