@@ -1,7 +1,5 @@
 import type { AuthenticatedUser } from '../types/auth.types'
 
-export type { AuthenticatedUser } from '../types/auth.types'
-
 export interface LoginInput {
   username: string
   email?: string | null
