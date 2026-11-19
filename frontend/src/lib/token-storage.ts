@@ -37,13 +37,12 @@ export function getStoredUser(): AuthenticatedUser | null {
       updatedAt,
     } = user
 
+    const isString = (value: unknown): value is string =>
+      typeof value === 'string';
+
     const isValid =
-      typeof id === 'string' &&
-      typeof username === 'string' &&
-      typeof displayName === 'string' &&
-      (typeof email === 'string' || email === null) &&
-      typeof createdAt === 'string' &&
-      typeof updatedAt === 'string'
+      [id, username, displayName, createdAt, updatedAt].every(isString) &&
+      (isString(email) || email === null);
 
     return isValid ? (parsed as AuthenticatedUser) : null
   } catch {
