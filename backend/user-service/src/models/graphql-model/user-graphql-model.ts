@@ -11,8 +11,8 @@ export class UserType {
   @Field()
     displayName!: string;
 
-  @Field(() => String, {nullable: true })
-    email!: string | null;
+  @Field()
+    email!: string;
 
   @Field()
     createdAt!: Date;
@@ -29,8 +29,8 @@ export class CreateUserInput {
   @Field()
   displayName!: string;
 
-  @Field({ nullable: true})
-  email?: string;
+  @Field()
+  email!: string;
 
   @Field()
   password!: string;

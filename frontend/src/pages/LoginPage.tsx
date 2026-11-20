@@ -1,43 +1,42 @@
-
-import { useState, type FormEvent } from 'react'
 import { useMutation } from '@apollo/client/react'
 import { Link, useNavigate } from 'react-router-dom'
 
+import LoginForm from '../features/auth/components/LoginForm'
 import { LOGIN_MUTATION } from '../features/auth/graphql/login.mutation'
-import { setAccessToken } from '../lib/token-storage'
+import type { LoginFormValues } from '../features/auth/validation/auth.schemas'
+
+import { useAuth } from '../features/auth/hooks/useAuth'
 
 function LoginPage() {
-  const [identifier, setIdentifier] = useState('')
-  const [password, setPassword] = useState('')
-
   const navigate = useNavigate()
+  const { login: establishSession } = useAuth()
 
-  const [login, { loading, error }] = useMutation(LOGIN_MUTATION)
+  const [executeLogin, { loading, error }] =
+    useMutation(LOGIN_MUTATION)
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function handleLogin(values: LoginFormValues): Promise<void> {
+    const identifier = values.identifier.trim()
 
     try {
-      const value = identifier.trim()
-
-      const { data } = await login({
+      const { data } = await executeLogin({
         variables: {
           input: {
-            username: value,
-            email: value,
-            password,
+            username: identifier,
+            email: identifier,
+            password: values.password,
           },
         },
       })
 
-      if (!data?.login.accessToken) {
+      if (!data?.login.accessToken || !data.login.user) {
         return
       }
 
-      setAccessToken(data.login.accessToken)
-      navigate('/chats')
+      establishSession(data.login.accessToken, data.login.user)
+
+      navigate('/chats', { replace: true })
     } catch {
-      // Apollo handles and exposes the error.
+      // Apollo exposes the mutation error to the form.
     }
   }
 
@@ -47,38 +46,11 @@ function LoginPage() {
         <h1>Welcome Back</h1>
         <p>Sign in to your ChatApp account.</p>
 
-        <form onSubmit={handleSubmit}>
-          <input
-            type="text"
-            placeholder="Username or email"
-            aria-label="Username or email"
-            value={identifier}
-            onChange={(event) => setIdentifier(event.target.value)}
-            required
-          />
-
-          <input
-            type="password"
-            placeholder="Password"
-            aria-label="Password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            required
-          />
-
-          {error && (
-            <div className="error-message" role="alert">
-              {error.message}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading || !identifier.trim() || !password}
-          >
-            {loading ? 'Signing in...' : 'Login'}
-          </button>
-        </form>
+        <LoginForm
+          onSubmit={handleLogin}
+          loading={loading}
+          serverError={error?.message}
+        />
 
         <p>
           Don't have an account? <Link to="/register">Register</Link>

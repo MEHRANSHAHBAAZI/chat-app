@@ -4,7 +4,7 @@ import {
 } from '@apollo/client/errors'
 import { ErrorLink } from '@apollo/client/link/error'
 
-import { clearAccessToken } from './token-storage'
+import { clearAuthSession } from './token-storage'
 
 export const apolloErrorLink = new ErrorLink(({ error, operation }) => {
   const operationName = operation.operationName || 'Unknown operation'
@@ -14,7 +14,7 @@ export const apolloErrorLink = new ErrorLink(({ error, operation }) => {
       const code = graphQLError.extensions?.code
 
       if (code === 'UNAUTHENTICATED' || code === 'UNAUTHORIZED') {
-        clearAccessToken()
+        clearAuthSession()
       }
 
       console.error(`[GraphQL Error] ${operationName}`, {
@@ -29,7 +29,7 @@ export const apolloErrorLink = new ErrorLink(({ error, operation }) => {
 
   if (ServerError.is(error)) {
     if (error.statusCode === 401) {
-      clearAccessToken()
+      clearAuthSession()
     }
 
     console.error(`[HTTP Error] ${operationName}`, {

@@ -405,3 +405,10 @@
     padding: 24px;
   }
 }
+
+/* AI-assisted FEU-04 form validation feedback. */
+.auth-field-error {
+  color: #dc2626;
+  font-size: 12px;
+  margin-top: -8px;
+}

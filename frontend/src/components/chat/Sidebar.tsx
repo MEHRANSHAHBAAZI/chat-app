@@ -1,4 +1,19 @@
+import { useNavigate } from 'react-router-dom'
+import { useApolloClient } from '@apollo/client/react'
+
+import { useAuth } from '../../features/auth/hooks/useAuth'
+
 function Sidebar() {
+  const navigate = useNavigate()
+  const client = useApolloClient()
+  const { user, logout } = useAuth()
+
+  function handleLogout() {
+    logout()
+    void client.clearStore()
+    navigate('/login', { replace: true })
+  }
+
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
@@ -18,8 +33,11 @@ function Sidebar() {
       </div>
 
       <div className="sidebar-footer">
-        <span>Profile</span>
+        <span>{user?.displayName ?? user?.username ?? 'Profile'}</span>
         <button type="button">Settings</button>
+        <button type="button" onClick={handleLogout}>
+          Logout
+        </button>
       </div>
     </aside>
   )
