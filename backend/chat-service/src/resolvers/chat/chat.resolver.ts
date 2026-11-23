@@ -67,10 +67,12 @@ export class ChatResolver {
   ): Promise<ChatGraphQLType> {
     const userId = context.req.user.userId;
 
-    const chat = await this.chatService.createChat(userId, input);
+    const chat = await this.chatService.createChat(userId, input)
+    const members = await this.chatMembershipService.getMembers(chat.id)
 
     return {
       ...chat,
+      members,
       type: chat.type as ChatGraphQLType['type'],
     };
   }

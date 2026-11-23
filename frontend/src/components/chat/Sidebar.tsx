@@ -1,15 +1,17 @@
-
+import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useApolloClient } from '@apollo/client/react'
 
 import { useAuth } from '../../features/auth/hooks/useAuth'
 import { useChats } from '../../features/chats/hooks/useChats'
+import NewChatModal from './NewChatModal'
 
 function Sidebar() {
   const navigate = useNavigate()
   const client = useApolloClient()
   const { user, logout } = useAuth()
   const { chats, loading, error } = useChats()
+  const [isNewChatOpen, setIsNewChatOpen] = useState(false)
 
   function handleLogout() {
     logout()
@@ -21,10 +23,10 @@ function Sidebar() {
     <aside className="sidebar">
       <div className="sidebar-header">
         <h1>ChatApp</h1>
+
         <button
           type="button"
-          disabled
-          title="Chat creation requires backend integration"
+          onClick={() => setIsNewChatOpen(true)}
         >
           + New Chat
         </button>
@@ -80,6 +82,12 @@ function Sidebar() {
           Logout
         </button>
       </div>
+
+      {isNewChatOpen && (
+        <NewChatModal
+          onClose={() => setIsNewChatOpen(false)}
+        />
+      )}
     </aside>
   )
 }

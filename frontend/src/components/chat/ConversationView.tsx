@@ -1,4 +1,5 @@
 import type { ChatMessage } from '../../features/chats/graphql/chat-messages.types'
+import { useUsers } from '../../features/chats/hooks/useUsers'
 
 interface ConversationViewProps {
   messages: ChatMessage[]
@@ -13,6 +14,8 @@ function ConversationView({
   error,
   currentUserId,
 }: ConversationViewProps) {
+  const { users } = useUsers()
+
   return (
     <section className="conversation-view">
       <header className="conversation-header">
@@ -45,6 +48,16 @@ function ConversationView({
               currentUserId !== null &&
               String(message.senderId) === currentUserId
 
+            const sender = users.find(
+              (user) =>
+                String(user.id) === String(message.senderId),
+            )
+
+            const senderName =
+              sender?.displayName ||
+              sender?.username ||
+              `User ${message.senderId}`
+
             return (
               <div
                 key={message.id}
@@ -53,7 +66,7 @@ function ConversationView({
                 }`}
               >
                 <strong>
-                  {isOwnMessage ? 'You' : `User ${message.senderId}`}
+                  {isOwnMessage ? 'You' : senderName}
                 </strong>
 
                 <p>{message.content}</p>

@@ -31,6 +31,9 @@ export class ChatGraphQLType {
 
   @Field()
   updatedAt!: Date;
+
+  @Field(() => [ChatMemberGraphQLType])
+  members!: ChatMemberGraphQLType[]
 }
 
 @ObjectType()
