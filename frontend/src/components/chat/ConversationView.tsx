@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react'
+
 import type { ChatMessage } from '../../features/chats/graphql/chat-messages.types'
 import { useUsers } from '../../features/chats/hooks/useUsers'
 
@@ -15,6 +17,14 @@ function ConversationView({
   currentUserId,
 }: ConversationViewProps) {
   const { users } = useUsers()
+  const messagesEndRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'end',
+    })
+  }, [messages])
 
   return (
     <section className="conversation-view">
@@ -77,6 +87,8 @@ function ConversationView({
               </div>
             )
           })}
+
+        <div ref={messagesEndRef} />
       </div>
     </section>
   )

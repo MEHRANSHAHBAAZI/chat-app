@@ -1,5 +1,12 @@
 export type ChatType = 'DIRECT' | 'GROUP'
 
+export interface ChatMember {
+  id: number
+  chatId: number
+  userId: number
+  joinedAt: string
+}
+
 export interface Chat {
   id: string
   name: string
@@ -7,6 +14,7 @@ export interface Chat {
   creatorId: number
   createdAt: string
   updatedAt: string
+  members: ChatMember[]
 }
 
 export interface MyChatsQueryData {

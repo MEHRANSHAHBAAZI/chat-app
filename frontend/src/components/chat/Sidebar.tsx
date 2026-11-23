@@ -4,6 +4,7 @@ import { useApolloClient } from '@apollo/client/react'
 
 import { useAuth } from '../../features/auth/hooks/useAuth'
 import { useChats } from '../../features/chats/hooks/useChats'
+import { useUsers } from '../../features/chats/hooks/useUsers'
 import NewChatModal from './NewChatModal'
 
 function Sidebar() {
@@ -11,12 +12,38 @@ function Sidebar() {
   const client = useApolloClient()
   const { user, logout } = useAuth()
   const { chats, loading, error } = useChats()
+  const { users } = useUsers()
+
   const [isNewChatOpen, setIsNewChatOpen] = useState(false)
 
   function handleLogout() {
     logout()
     void client.clearStore()
     navigate('/login', { replace: true })
+  }
+
+  function getChatDisplayName(chat: (typeof chats)[number]) {
+    if (chat.type === 'GROUP') {
+      return chat.name
+    }
+
+    const otherMember = chat.members.find(
+      (member) => String(member.userId) !== String(user?.id),
+    )
+
+    if (!otherMember) {
+      return chat.name
+    }
+
+    const otherUser = users.find(
+      (item) => String(item.id) === String(otherMember.userId),
+    )
+
+    return (
+      otherUser?.displayName ||
+      otherUser?.username ||
+      chat.name
+    )
   }
 
   return (
@@ -62,7 +89,7 @@ function Sidebar() {
                 }
               >
                 <div>
-                  <h3>{chat.name}</h3>
+                  <h3>{getChatDisplayName(chat)}</h3>
                   <p>{chat.type}</p>
                 </div>
               </NavLink>
