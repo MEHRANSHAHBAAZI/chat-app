@@ -17,13 +17,14 @@ function ConversationView({
   currentUserId,
 }: ConversationViewProps) {
   const { users } = useUsers()
-  const messagesEndRef = useRef<HTMLDivElement>(null)
+  const messagesContainerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'end',
-    })
+    const container = messagesContainerRef.current
+
+    if (container) {
+      container.scrollTop = container.scrollHeight
+    }
   }, [messages])
 
   return (
@@ -33,6 +34,7 @@ function ConversationView({
       </header>
 
       <div
+        ref={messagesContainerRef}
         className="messages"
         role="log"
         aria-label="Messages"
@@ -87,8 +89,6 @@ function ConversationView({
               </div>
             )
           })}
-
-        <div ref={messagesEndRef} />
       </div>
     </section>
   )
