@@ -98,10 +98,15 @@ describe('ChatEvent Redis integration', () => {
 
       const [resultA, resultB] = await resultPromise;
 
-      expect(resultA.done).toBe(false);
-      expect(resultB.done).toBe(false);
-      expect(resultA.value).toEqual(event.message);
-      expect(resultB.value).toEqual(event.message);
+      const expectedPayload = {
+        messageCreated: {
+          ...event.message,
+          createdAt: new Date(event.message.createdAt),
+        },
+      };
+
+      expect(resultA.value).toEqual(expectedPayload);
+      expect(resultB.value).toEqual(expectedPayload);
     } finally {
       await iteratorA.return?.();
       await iteratorB.return?.();

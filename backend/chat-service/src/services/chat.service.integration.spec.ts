@@ -7,11 +7,9 @@ describe('ChatService - Integration', () => {
   let prisma: PrismaService;
   let chatService: ChatService;
 
-  const chatMembershipService = {
-    addMember: jest.fn(),
-  } as unknown as ChatMembershipService;
+  const chatMembershipService = {} as ChatMembershipService;
 
-  const chatEventPublisher = {} as unknown as ChatEventPublisher;
+  const chatEventPublisher = {} as ChatEventPublisher;
 
   const userA = 900001;
   const userB = 900002;

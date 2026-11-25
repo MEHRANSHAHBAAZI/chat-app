@@ -85,7 +85,12 @@ describe('ChatEventSubscriber', () => {
 
         expect(pubSub.publish).toHaveBeenCalledWith(
             'chat.456.messageCreated',
-            event.message,
+            {
+                messageCreated: {
+                    ...event.message,
+                    createdAt: new Date(event.message.createdAt),
+                }
+            }
         );
     });
 
@@ -185,7 +190,12 @@ describe('ChatEventSubscriber', () => {
 
         expect(pubSub.publish).toHaveBeenCalledWith(
             'chat.456.messageCreated',
-            event.message,
+            {
+                messageCreated: {
+                    ...event.message,
+                    createdAt: new Date(event.message.createdAt),
+                }
+            }
         );
 
         expect(loggerErrorSpy).toHaveBeenCalledWith(

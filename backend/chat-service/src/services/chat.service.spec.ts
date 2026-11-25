@@ -198,6 +198,9 @@ describe('ChatService', () => {
             },
           },
         },
+        include: {
+          members: true,
+        },
         orderBy: {
           updatedAt: 'desc',
         },
@@ -219,6 +222,9 @@ describe('ChatService', () => {
             },
           },
         },
+        include: {
+          members: true,
+        },
         orderBy: {
           updatedAt: 'desc',
         },
@@ -239,6 +245,9 @@ describe('ChatService', () => {
               userId: 16,
             },
           },
+        },
+        include: {
+          members: true,
         },
         orderBy: {
           updatedAt: 'desc',
