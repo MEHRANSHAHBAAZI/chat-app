@@ -1,7 +1,11 @@
 import { useState } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import {
+  generatePath,
+  NavLink,
+  useNavigate,
+} from 'react-router-dom'
 import { useApolloClient } from '@apollo/client/react'
-
+import { ROUTES } from '../../constants/routes'
 import { useAuth } from '../../features/auth/hooks/useAuth'
 import { useChats } from '../../features/chats/hooks/useChats'
 import { useUsers } from '../../features/chats/hooks/useUsers'
@@ -19,7 +23,7 @@ function Sidebar() {
   function handleLogout() {
     logout()
     void client.clearStore()
-    navigate('/login', { replace: true })
+    navigate(ROUTES.LOGIN, { replace: true })
   }
 
   function getChatDisplayName(chat: (typeof chats)[number]) {
@@ -83,7 +87,9 @@ function Sidebar() {
             {chats.map((chat) => (
               <NavLink
                 key={chat.id}
-                to={`/chats/${chat.id}`}
+                to={generatePath(ROUTES.CHAT_ROOM, {
+                  chatId: chat.id,
+                })}
                 className={({ isActive }) =>
                   `chat-item${isActive ? ' active' : ''}`
                 }
