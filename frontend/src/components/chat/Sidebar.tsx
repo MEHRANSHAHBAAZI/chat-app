@@ -10,6 +10,7 @@ import { useAuth } from '../../features/auth/hooks/useAuth'
 import { useChats } from '../../features/chats/hooks/useChats'
 import { useUsers } from '../../features/chats/hooks/useUsers'
 import NewChatModal from './NewChatModal'
+import { CHAT_TYPES } from '../../features/chats/constants/chat.constants'
 
 function Sidebar() {
   const navigate = useNavigate()
@@ -27,7 +28,7 @@ function Sidebar() {
   }
 
   function getChatDisplayName(chat: (typeof chats)[number]) {
-    if (chat.type === 'GROUP') {
+    if (chat.type === CHAT_TYPES.GROUP) {
       return chat.name
     }
 
