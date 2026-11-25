@@ -1,27 +1,33 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { generatePath, useNavigate } from 'react-router-dom'
 
+import { ROUTES } from '../../constants/routes'
 import { useAuth } from '../../features/auth/hooks/useAuth'
 import { useUsers } from '../../features/chats/hooks/useUsers'
 import { useCreateChat } from '../../features/chats/hooks/useCreateChat'
-
-interface NewChatModalProps {
-  onClose: () => void
-}
-
-type ChatType = 'DIRECT' | 'GROUP'
+import {
+  CHAT_TYPES,
+  CHAT_TYPE_LABELS,
+} from '../../features/chats/constants/chat.constants'
+import type {
+  ChatType,
+  NewChatModalProps,
+  NewChatName,
+  ChatUserId
+} from '../../features/chats/types/chat.types'
 
 function NewChatModal({ onClose }: NewChatModalProps) {
   const navigate = useNavigate()
   const { user: currentUser } = useAuth()
   const { users, loading: usersLoading, error: usersError } = useUsers()
+
   const {
     createChat,
     loading: creating,
     error: createError,
   } = useCreateChat()
 
-  const [chatType, setChatType] = useState<ChatType>('DIRECT')
+  const [chatType, setChatType] = useState<ChatType>(CHAT_TYPES.DIRECT)
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([])
   const [groupName, setGroupName] = useState('')
 
@@ -29,8 +35,8 @@ function NewChatModal({ onClose }: NewChatModalProps) {
     (user) => String(user.id) !== String(currentUser?.id),
   )
 
-  function handleUserSelection(userId: string) {
-    if (chatType === 'DIRECT') {
+  function handleUserSelection(userId: ChatUserId) {
+    if (chatType === CHAT_TYPES.DIRECT) {
       setSelectedUserIds([userId])
       return
     }
@@ -58,8 +64,8 @@ function NewChatModal({ onClose }: NewChatModalProps) {
       selectedUserIds.includes(String(candidate.id)),
     )
 
-    const name =
-      chatType === 'DIRECT'
+    const name: NewChatName | undefined =
+      chatType === CHAT_TYPES.DIRECT
         ? selectedUsers[0]?.displayName || selectedUsers[0]?.username
         : groupName.trim()
 
@@ -88,7 +94,11 @@ function NewChatModal({ onClose }: NewChatModalProps) {
 
       if (newChat) {
         onClose()
-        navigate(`/chats/${newChat.id}`)
+        navigate(
+          generatePath(ROUTES.CHAT_ROOM, {
+            chatId: String(newChat.id),
+          }),
+        )
       }
     } catch {
       // The mutation error is displayed below.
@@ -120,24 +130,24 @@ function NewChatModal({ onClose }: NewChatModalProps) {
           <div className="new-chat-type">
             <button
               type="button"
-              className={chatType === 'DIRECT' ? 'selected' : ''}
-              onClick={() => handleTypeChange('DIRECT')}
+              className={chatType === CHAT_TYPES.DIRECT ? 'selected' : ''}
+              onClick={() => handleTypeChange(CHAT_TYPES.DIRECT)}
               disabled={creating}
             >
-              Direct
+              {CHAT_TYPE_LABELS.DIRECT}
             </button>
 
             <button
               type="button"
-              className={chatType === 'GROUP' ? 'selected' : ''}
-              onClick={() => handleTypeChange('GROUP')}
+              className={chatType === CHAT_TYPES.GROUP ? 'selected' : ''}
+              onClick={() => handleTypeChange(CHAT_TYPES.GROUP)}
               disabled={creating}
             >
-              Group
+              {CHAT_TYPE_LABELS.GROUP}
             </button>
           </div>
 
-          {chatType === 'GROUP' && (
+          {chatType === CHAT_TYPES.GROUP && (
             <label className="new-chat-field">
               Group name
               <input
@@ -153,12 +163,12 @@ function NewChatModal({ onClose }: NewChatModalProps) {
           )}
 
           <h3>
-            {chatType === 'DIRECT' ? 'Select a user' : 'Select members'}
+            {chatType === CHAT_TYPES.DIRECT
+              ? 'Select a user'
+              : 'Select members'}
           </h3>
 
-          {usersLoading && (
-            <p role="status">Loading users...</p>
-          )}
+          {usersLoading && <p role="status">Loading users...</p>}
 
           {usersError && (
             <p className="error-message" role="alert">
@@ -178,7 +188,9 @@ function NewChatModal({ onClose }: NewChatModalProps) {
                 return (
                   <label key={userId} className="new-chat-user">
                     <input
-                      type={chatType === 'DIRECT' ? 'radio' : 'checkbox'}
+                      type={
+                        chatType === CHAT_TYPES.DIRECT ? 'radio' : 'checkbox'
+                      }
                       name="selectedUser"
                       checked={selectedUserIds.includes(userId)}
                       onChange={() => handleUserSelection(userId)}
@@ -187,9 +199,7 @@ function NewChatModal({ onClose }: NewChatModalProps) {
 
                     <span>
                       <strong>{availableUser.displayName}</strong>
-                      <small>
-                        @{availableUser.username}
-                      </small>
+                      <small>@{availableUser.username}</small>
                     </span>
                   </label>
                 )
@@ -218,7 +228,7 @@ function NewChatModal({ onClose }: NewChatModalProps) {
                 creating ||
                 usersLoading ||
                 selectedUserIds.length === 0 ||
-                (chatType === 'GROUP' && !groupName.trim())
+                (chatType === CHAT_TYPES.GROUP && !groupName.trim())
               }
             >
               {creating ? 'Creating...' : 'Create Chat'}
