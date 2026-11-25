@@ -1,4 +1,4 @@
-export type ChatType = 'DIRECT' | 'GROUP'
+import type { ChatType } from '../constants/chat.constants'
 
 export interface ChatMember {
   id: number

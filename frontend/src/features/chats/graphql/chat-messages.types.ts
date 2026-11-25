@@ -10,3 +10,7 @@ export interface ChatMessage {
 export interface ChatMessagesQueryData {
   chatMessages: ChatMessage[]
 }
+
+export interface ChatMessagesQueryVariables {
+  chatId: number
+}

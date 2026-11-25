@@ -1,14 +1,6 @@
 import { useEffect, useRef } from 'react'
-
-import type { ChatMessage } from '../../features/chats/graphql/chat-messages.types'
+import type {ConversationViewProps} from '../../features/chats/types/chat.types'
 import { useUsers } from '../../features/chats/hooks/useUsers'
-
-interface ConversationViewProps {
-  messages: ChatMessage[]
-  loading: boolean
-  error?: { message: string }
-  currentUserId: string | null
-}
 
 function ConversationView({
   messages,

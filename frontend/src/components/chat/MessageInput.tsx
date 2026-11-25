@@ -1,12 +1,9 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { useMutation } from '@apollo/client/react'
-
+import type { MessageInputProps } from '../../features/chats/types/chat.types'
 import { SEND_MESSAGE_MUTATION } from '../../features/chats/graphql/send-message.mutation'
 import { CHAT_MESSAGES_QUERY } from '../../features/chats/graphql/chat-messages.query'
 
-interface MessageInputProps {
-  chatId: number
-}
 
 function MessageInput({ chatId }: MessageInputProps) {
   const [content, setContent] = useState('')
