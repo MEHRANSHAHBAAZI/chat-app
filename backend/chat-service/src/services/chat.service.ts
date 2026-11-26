@@ -70,6 +70,9 @@ export class ChatService {
           },
         },
       },
+      include: {
+        members: true,
+      },
       orderBy: {
         updatedAt: 'desc',
       },

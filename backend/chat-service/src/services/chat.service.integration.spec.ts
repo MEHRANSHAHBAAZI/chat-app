@@ -1,14 +1,15 @@
 import { ChatService } from './chat.service';
 import { ChatMembershipService } from './chat-membership.service';
 import { PrismaService } from './prisma.service';
+import { ChatEventPublisher } from '../events/chat-event.publisher';
 
 describe('ChatService - Integration', () => {
   let prisma: PrismaService;
   let chatService: ChatService;
 
-  const chatMembershipService = {
-    addMember: jest.fn(),
-  } as unknown as ChatMembershipService;
+  const chatMembershipService = {} as ChatMembershipService;
+
+  const chatEventPublisher = {} as ChatEventPublisher;
 
   const userA = 900001;
   const userB = 900002;
@@ -21,6 +22,7 @@ describe('ChatService - Integration', () => {
     chatService = new ChatService(
       prisma,
       chatMembershipService,
+      chatEventPublisher,
     );
   });
 
