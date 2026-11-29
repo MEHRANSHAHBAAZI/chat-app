@@ -5,6 +5,9 @@ import {
   HttpLink,
   InMemoryCache,
 } from '@apollo/client'
+import { GraphQLWsLink } from '@apollo/client/link/subscriptions'
+import { getMainDefinition } from '@apollo/client/utilities'
+import { createClient } from 'graphql-ws'
 
 import { apolloErrorLink } from './apollo-error-link'
 import { getAccessToken } from './token-storage'
@@ -30,17 +33,81 @@ const chatHttpLink = new HttpLink({
   uri: import.meta.env.VITE_CHAT_GRAPHQL_HTTP_URL,
 })
 
+const chatWsLink = new GraphQLWsLink(
+  createClient({
+    url: import.meta.env.VITE_CHAT_GRAPHQL_WS_URL,
+
+    connectionParams: () => {
+      const token = getAccessToken()
+
+      return {
+        Authorization: token ? `Bearer ${token}` : '',
+      }
+    },
+
+    retryAttempts: 2,
+
+    shouldRetry: () => true,
+
+    retryWait:  async (retries) => {
+      console.log('[WS] Retry attempt:', retries + 1)
+
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 1000)
+      })
+    },
+
+    on: {
+      connecting: (isRetry) => {
+        console.log('[WS] Connecting', { isRetry })
+      },
+
+      opened: () => {
+        console.log('[WS] WebSocket opened')
+      },
+
+      connected: (_socket, _payload, wasRetry) => {
+        console.log('[WS] GraphQL connection established', {
+          wasRetry,
+        })
+      },
+
+      closed: (event) => {
+        console.log('[WS] Connection closed', event)
+      },
+
+      error: (error) => {
+        console.error('[WS] Connection error', error)
+      },
+    },
+  }),
+)
+
 const serviceRoutingLink = ApolloLink.split(
   (operation) => operation.getContext().service === 'chat',
   chatHttpLink,
   userHttpLink,
 )
 
+const subscriptionRoutingLink = ApolloLink.split(
+  (operation) => {
+    const definition = getMainDefinition(operation.query)
+
+    return (
+      definition.kind === 'OperationDefinition' &&
+      definition.operation === 'subscription' &&
+      operation.getContext().service === 'chat'
+    )
+  },
+  chatWsLink,
+  serviceRoutingLink,
+)
+
 export const apolloClient = new ApolloClient({
   link: from([
     apolloErrorLink,
     authLink,
-    serviceRoutingLink,
+    subscriptionRoutingLink,
   ]),
   cache: new InMemoryCache(),
 })
