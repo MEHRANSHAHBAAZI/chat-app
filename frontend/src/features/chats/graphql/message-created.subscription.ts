@@ -1,14 +1,9 @@
 import { gql, type TypedDocumentNode } from '@apollo/client'
 
-import type { ChatMessage } from './chat-messages.types'
-
-export interface MessageCreatedSubscriptionData {
-  messageCreated: ChatMessage
-}
-
-export interface MessageCreatedSubscriptionVariables {
-  chatId: number
-}
+import type {
+  MessageCreatedSubscriptionData,
+  MessageCreatedSubscriptionVariables,
+} from './message-created.subscription.types'
 
 export const MESSAGE_CREATED_SUBSCRIPTION: TypedDocumentNode<
   MessageCreatedSubscriptionData,
