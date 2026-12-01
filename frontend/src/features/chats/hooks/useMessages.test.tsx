@@ -4,7 +4,7 @@ import { renderHook, waitFor, act } from '@testing-library/react'
 import { Observable } from 'rxjs'
 import { createElement, type ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
-
+import { OPERATION_NAMES } from '../graphql/operation-names'
 import { useMessages } from './useMessages'
 import type { ChatMessage } from '../graphql/chat-messages.types'
 
@@ -16,7 +16,7 @@ function createTestClient(initialMessages: ChatMessage[] = []) {
   }[] = []
 
   const testLink = new ApolloLink((operation) => {
-    if (operation.operationName === 'ChatMessages') {
+    if (operation.operationName === OPERATION_NAMES.CHAT_MESSAGES) {
       const chatId = operation.variables.chatId
 
       return new Observable((observer) => {
@@ -31,7 +31,7 @@ function createTestClient(initialMessages: ChatMessage[] = []) {
       })
     }
 
-    if (operation.operationName === 'MessageCreated') {
+    if (operation.operationName === OPERATION_NAMES.MESSAGE_CREATED) {
       const chatId = operation.variables.chatId
 
       return new Observable((observer) => {
