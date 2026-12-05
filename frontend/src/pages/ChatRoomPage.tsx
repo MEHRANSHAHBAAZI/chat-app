@@ -4,10 +4,12 @@ import ConversationView from '../components/chat/ConversationView'
 import MessageInput from '../components/chat/MessageInput'
 import { useAuth } from '../features/auth/hooks/useAuth'
 import { useMessages } from '../features/chats/hooks/useMessages'
+import { useWebSocketStatus } from '../lib/websocket-status'
 
 function ChatRoomPage() {
   const { chatId: chatIdParam } = useParams()
   const { user } = useAuth()
+  const connectionStatus = useWebSocketStatus()
 
   const parsedChatId = Number(chatIdParam)
 
@@ -21,8 +23,19 @@ function ChatRoomPage() {
     isValidChatId ? parsedChatId : 0,
   )
 
+  const statusLabels = {
+    connecting: 'Connecting...',
+    connected: 'Connected',
+    reconnecting: 'Reconnecting...',
+    disconnected: 'Disconnected',
+  }
+
   return (
     <main className="chat-room">
+      <p role="status" aria-live="polite">
+        WebSocket: {statusLabels[connectionStatus]}
+      </p>
+
       {!isValidChatId ? (
         <p role="alert">Invalid chat ID.</p>
       ) : (
@@ -40,4 +53,5 @@ function ChatRoomPage() {
     </main>
   )
 }
+
 export default ChatRoomPage
