@@ -1,10 +1,5 @@
 import { useEffect, useState } from 'react'
-
-export type WebSocketStatus =
-  | 'connecting'
-  | 'connected'
-  | 'reconnecting'
-  | 'disconnected'
+import type { WebSocketStatus } from '../types/websocket.types'
 
 let currentStatus: WebSocketStatus = 'connecting'
 
