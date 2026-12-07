@@ -1,5 +1,5 @@
 import { useParams } from 'react-router-dom'
-
+import type { WebSocketStatus } from '../types/websocket.types'
 import ConversationView from '../components/chat/ConversationView'
 import MessageInput from '../components/chat/MessageInput'
 import { useAuth } from '../features/auth/hooks/useAuth'
@@ -23,7 +23,7 @@ function ChatRoomPage() {
     isValidChatId ? parsedChatId : 0,
   )
 
-  const statusLabels = {
+  const statusLabels: Record<WebSocketStatus, string> = {
     connecting: 'Connecting...',
     connected: 'Connected',
     reconnecting: 'Reconnecting...',
