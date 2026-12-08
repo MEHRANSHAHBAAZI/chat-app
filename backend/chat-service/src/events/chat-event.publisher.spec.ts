@@ -33,6 +33,7 @@ describe('ChatEventPublisher', () => {
       eventId: 'event-123',
       eventType: 'message.created',
       chatId: 456,
+      recipientUserIds: [123, 456],
       occurredAt: '2026-10-21T08:00:00.000Z',
       message: {
         id: 789,
@@ -52,6 +53,23 @@ describe('ChatEventPublisher', () => {
     );
   });
 
+  it('publishes chat-created events to chat:events', async () => {
+    const event = {
+      eventId: 'chat-event-123',
+      eventType: 'chat.created' as const,
+      chatId: 456,
+      recipientUserIds: [123, 456],
+      occurredAt: '2026-10-21T08:00:00.000Z',
+    };
+
+    await publisher.publishChatCreated(event);
+
+    expect(redisClient.publish).toHaveBeenCalledWith(
+      'chat:events',
+      JSON.stringify(event),
+    );
+  });
+
   it('propagates Redis publishing errors', async () => {
     redisClient.publish.mockRejectedValueOnce(
       new Error('Redis unavailable'),
@@ -62,6 +80,7 @@ describe('ChatEventPublisher', () => {
         eventId: 'event-124',
         eventType: 'message.created',
         chatId: 456,
+        recipientUserIds: [123, 456],
         occurredAt: '2026-10-21T08:00:00.000Z',
         message: {
           id: 790,
