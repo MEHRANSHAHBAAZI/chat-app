@@ -14,23 +14,34 @@ describe('ChatService', () => {
       findUnique: jest.fn(),
     },
     message: {
+      count: jest.fn(),
+      aggregate: jest.fn(),
       findMany: jest.fn(),
       findUnique: jest.fn(),
+    },
+    chatMember: {
+      updateMany: jest.fn(),
     },
     $transaction: jest.fn(),
   };
 
   const chatEventPublisherMock = {
     publishMessageCreated: jest.fn().mockResolvedValue(undefined),
+    publishChatCreated: jest.fn().mockResolvedValue(undefined),
   };
 
   const chatMembershipServiceMock = {
     addMember: jest.fn(),
+    getMembers: jest.fn(),
     requireMembership: jest.fn(),
   };
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    prismaMock.message.count.mockResolvedValue(0);
+    prismaMock.message.aggregate.mockResolvedValue({
+      _max: { sequenceNumber: null },
+    });
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -123,6 +134,14 @@ describe('ChatService', () => {
         chatMembershipServiceMock.addMember,
       ).toHaveBeenNthCalledWith(3, 1, 5);
 
+      expect(chatEventPublisherMock.publishChatCreated).toHaveBeenCalledWith({
+        eventId: expect.stringMatching(/^1-/),
+        eventType: 'chat.created',
+        chatId: 1,
+        recipientUserIds: [16],
+        occurredAt: expect.any(String),
+      });
+
       expect(result).toEqual(chat);
     });
 
@@ -175,6 +194,7 @@ describe('ChatService', () => {
           creatorId: 5,
           createdAt: new Date('2026-09-20T10:00:00Z'),
           updatedAt: new Date('2026-09-21T10:00:00Z'),
+          members: [{ userId: 16, lastReadSequence: 4 }],
         },
         {
           id: 1,
@@ -183,10 +203,14 @@ describe('ChatService', () => {
           creatorId: 16,
           createdAt: new Date('2026-09-19T10:00:00Z'),
           updatedAt: new Date('2026-09-20T10:00:00Z'),
+          members: [{ userId: 16, lastReadSequence: 0 }],
         },
       ];
 
       prismaMock.chat.findMany.mockResolvedValue(chats);
+      prismaMock.message.count.mockImplementation(({ where }) =>
+        Promise.resolve(where.chatId === 2 ? 3 : 1),
+      );
 
       const result = await chatService.getMyChats(16);
 
@@ -197,13 +221,30 @@ describe('ChatService', () => {
               userId: 16,
             },
           },
+          OR: [
+            { creatorId: 16 },
+            { messages: { some: {} } },
+          ],
+        },
+        include: {
+          members: true,
         },
         orderBy: {
           updatedAt: 'desc',
         },
       });
 
-      expect(result).toEqual(chats);
+      expect(result).toEqual([
+        { ...chats[0], unreadCount: 3 },
+        { ...chats[1], unreadCount: 1 },
+      ]);
+      expect(prismaMock.message.count).toHaveBeenNthCalledWith(1, {
+        where: {
+          chatId: 2,
+          sequenceNumber: { gt: 4 },
+          senderId: { not: 16 },
+        },
+      });
     });
 
     it('should return an empty array when the user has no chats', async () => {
@@ -218,6 +259,13 @@ describe('ChatService', () => {
               userId: 99,
             },
           },
+          OR: [
+            { creatorId: 99 },
+            { messages: { some: {} } },
+          ],
+        },
+        include: {
+          members: true,
         },
         orderBy: {
           updatedAt: 'desc',
@@ -239,6 +287,13 @@ describe('ChatService', () => {
               userId: 16,
             },
           },
+          OR: [
+            { creatorId: 16 },
+            { messages: { some: {} } },
+          ],
+        },
+        include: {
+          members: true,
         },
         orderBy: {
           updatedAt: 'desc',
@@ -317,6 +372,39 @@ describe('ChatService', () => {
     });
   });
 
+  describe('markChatRead', () => {
+    it('advances the member read sequence without exceeding the latest message', async () => {
+      chatMembershipServiceMock.requireMembership.mockResolvedValue(undefined);
+      prismaMock.message.aggregate.mockResolvedValue({
+        _max: { sequenceNumber: 4 },
+      });
+
+      await chatService.markChatRead(14, 16, 9);
+
+      expect(chatMembershipServiceMock.requireMembership).toHaveBeenCalledWith(
+        14,
+        16,
+      );
+      expect(prismaMock.chatMember.updateMany).toHaveBeenCalledWith({
+        where: {
+          chatId: 14,
+          userId: 16,
+          lastReadSequence: { lt: 4 },
+        },
+        data: { lastReadSequence: 4 },
+      });
+    });
+
+    it('rejects invalid read sequences', async () => {
+      await expect(
+        chatService.markChatRead(14, 16, -1),
+      ).rejects.toThrow('Read sequence must be a non-negative integer');
+
+      expect(chatMembershipServiceMock.requireMembership).not.toHaveBeenCalled();
+      expect(prismaMock.message.aggregate).not.toHaveBeenCalled();
+    });
+  });
+
 
   describe('sendMessage', () => {
     it('should create a message for a chat member', async () => {
@@ -332,6 +420,10 @@ describe('ChatService', () => {
 
       prismaMock.chat.findUnique.mockResolvedValue({ id: 14 });
       chatMembershipServiceMock.requireMembership.mockResolvedValue(undefined);
+      chatMembershipServiceMock.getMembers.mockResolvedValue([
+        { userId: 16 },
+        { userId: 17 },
+      ]);
 
       // Mock the create operation inside the transaction
       prismaMock.$transaction.mockImplementation(
@@ -374,6 +466,7 @@ describe('ChatService', () => {
         eventId: `${message.id}-${message.createdAt.getTime()}`,
         eventType: 'message.created',
         chatId: message.chatId,
+        recipientUserIds: [16, 17],
         occurredAt: expect.any(String),
         message: {
           id: message.id,

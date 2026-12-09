@@ -18,6 +18,7 @@ describe('ChatResolver', () => {
     getMyChats: jest.fn(),
     getChatMessages: jest.fn(),
     createChat: jest.fn(),
+    markChatRead: jest.fn(),
   };
 
   const chatMembershipServiceMock = {
@@ -176,6 +177,19 @@ describe('ChatResolver', () => {
       expect(result).toEqual(messages);
     });
 
+    describe('markChatRead', () => {
+      it('uses the authenticated user when marking a chat read', async () => {
+        chatServiceMock.markChatRead.mockResolvedValue(undefined);
+
+        const result = await chatResolver.markChatRead(14, 7, {
+          req: { user: { userId: 16 } },
+        });
+
+        expect(chatServiceMock.markChatRead).toHaveBeenCalledWith(14, 16, 7);
+        expect(result).toBe(true);
+      });
+    });
+
     it('should use the userId from JWT, not a client-provided userId', async () => {
       chatServiceMock.getChatMessages.mockResolvedValue([]);
 
@@ -267,6 +281,49 @@ describe('ChatResolver', () => {
 
       expect(pubSubMock.asyncIterableIterator)
         .not.toHaveBeenCalled();
+    });
+
+    describe('user notifications', () => {
+      it('subscribes authenticated users to new chat notifications', async () => {
+        const iterator = {} as ReturnType<
+          typeof pubSubMock.asyncIterableIterator
+        >;
+        pubSubMock.asyncIterableIterator.mockReturnValue(iterator);
+
+        const result = await chatResolver.chatCreated({
+          user: { userId: 16 },
+        });
+
+        expect(pubSubMock.asyncIterableIterator).toHaveBeenCalledWith(
+          'user.16.chatCreated',
+        );
+        expect(result).toBe(iterator);
+      });
+
+      it('subscribes authenticated users to their message notifications', async () => {
+        const iterator = {} as ReturnType<
+          typeof pubSubMock.asyncIterableIterator
+        >;
+        pubSubMock.asyncIterableIterator.mockReturnValue(iterator);
+
+        const result = await chatResolver.userMessageCreated({
+          user: { userId: 16 },
+        });
+
+        expect(pubSubMock.asyncIterableIterator).toHaveBeenCalledWith(
+          'user.16.messageCreated',
+        );
+        expect(result).toBe(iterator);
+      });
+
+      it('rejects unauthenticated notification subscriptions', async () => {
+        await expect(
+          chatResolver.chatCreated({ user: undefined }),
+        ).rejects.toThrow(UnauthorizedException);
+        await expect(
+          chatResolver.userMessageCreated({ user: undefined }),
+        ).rejects.toThrow(UnauthorizedException);
+      });
     });
   });
 });

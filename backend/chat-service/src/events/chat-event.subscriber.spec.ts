@@ -68,6 +68,7 @@ describe('ChatEventSubscriber', () => {
             eventId: 'event-1',
             eventType: 'message.created',
             chatId: 456,
+            recipientUserIds: [123, 456],
             occurredAt: '2026-10-22T07:00:00.000Z',
             message: {
                 id: 789,
@@ -85,7 +86,64 @@ describe('ChatEventSubscriber', () => {
 
         expect(pubSub.publish).toHaveBeenCalledWith(
             'chat.456.messageCreated',
-            event.message,
+            {
+                messageCreated: {
+                    ...event.message,
+                    createdAt: new Date(event.message.createdAt),
+                }
+            }
+        );
+        expect(pubSub.publish).toHaveBeenCalledWith(
+            'user.123.messageCreated',
+            {
+                userMessageCreated: {
+                    ...event.message,
+                    createdAt: new Date(event.message.createdAt),
+                },
+            },
+        );
+        expect(pubSub.publish).toHaveBeenCalledWith(
+            'user.456.messageCreated',
+            {
+                userMessageCreated: {
+                    ...event.message,
+                    createdAt: new Date(event.message.createdAt),
+                },
+            },
+        );
+    });
+
+    it('forwards chat.created events to their recipients', async () => {
+        await subscriberService.onModuleInit();
+
+        const onCall = redisSubscriber.on.mock.calls.find(
+            (call: unknown[]) => call[0] === 'message',
+        );
+        const handler = onCall![1] as (
+            channel: string,
+            message: string,
+        ) => void;
+
+        handler(
+            'chat:events',
+            JSON.stringify({
+                eventId: 'chat-event-1',
+                eventType: 'chat.created',
+                chatId: 456,
+                recipientUserIds: [123, 456],
+                occurredAt: '2026-10-22T07:00:00.000Z',
+            }),
+        );
+
+        await new Promise((resolve) => setImmediate(resolve));
+
+        expect(pubSub.publish).toHaveBeenCalledWith(
+            'user.123.chatCreated',
+            { chatCreated: 456 },
+        );
+        expect(pubSub.publish).toHaveBeenCalledWith(
+            'user.456.chatCreated',
+            { chatCreated: 456 },
         );
     });
 
@@ -121,6 +179,7 @@ describe('ChatEventSubscriber', () => {
             eventId: 'event-2',
             eventType: 'message.deleted',
             chatId: 456,
+            recipientUserIds: [123, 456],
             occurredAt: '2026-10-22T07:00:00.000Z',
             message: {
                 id: 789,
@@ -166,6 +225,7 @@ describe('ChatEventSubscriber', () => {
             eventId: 'event-error-1',
             eventType: 'message.created',
             chatId: 456,
+            recipientUserIds: [123, 456],
             occurredAt: '2026-10-22T07:00:00.000Z',
             message: {
                 id: 789,
@@ -185,7 +245,12 @@ describe('ChatEventSubscriber', () => {
 
         expect(pubSub.publish).toHaveBeenCalledWith(
             'chat.456.messageCreated',
-            event.message,
+            {
+                messageCreated: {
+                    ...event.message,
+                    createdAt: new Date(event.message.createdAt),
+                }
+            }
         );
 
         expect(loggerErrorSpy).toHaveBeenCalledWith(

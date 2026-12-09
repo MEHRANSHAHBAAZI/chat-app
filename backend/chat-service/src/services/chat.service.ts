@@ -58,20 +58,102 @@ export class ChatService {
       await this.chatMembershipService.addMember(chat.id, memberId);
     }
 
+    await this.chatEventPublisher.publishChatCreated({
+      eventId: `${chat.id}-${chat.createdAt.getTime()}`,
+      eventType: 'chat.created',
+      chatId: chat.id,
+      recipientUserIds: [userId],
+      occurredAt: new Date().toISOString(),
+    });
+
     return chat;
   }
 
   async getMyChats(userId: number) {
-    return this.prisma.chat.findMany({
+    const chats = await this.prisma.chat.findMany({
       where: {
         members: {
           some: {
             userId,
           },
         },
+        OR: [
+          { creatorId: userId },
+          { messages: { some: {} } },
+        ],
+      },
+      include: {
+        members: true,
       },
       orderBy: {
         updatedAt: 'desc',
+      },
+    });
+
+    return Promise.all(
+      chats.map(async (chat) => {
+        const membership = chat.members.find(
+          (member) => member.userId === userId,
+        );
+
+        const unreadCount = membership
+          ? await this.prisma.message.count({
+              where: {
+                chatId: chat.id,
+                sequenceNumber: {
+                  gt: membership.lastReadSequence,
+                },
+                senderId: {
+                  not: userId,
+                },
+              },
+            })
+          : 0;
+
+        return {
+          ...chat,
+          unreadCount,
+        };
+      }),
+    );
+  }
+
+  async markChatRead(
+    chatId: number,
+    userId: number,
+    throughSequenceNumber: number,
+  ): Promise<void> {
+    if (!Number.isSafeInteger(throughSequenceNumber) || throughSequenceNumber < 0) {
+      throw new BadRequestException('Read sequence must be a non-negative integer');
+    }
+
+    await this.chatMembershipService.requireMembership(chatId, userId);
+
+    if (throughSequenceNumber === 0) {
+      return;
+    }
+
+    const latestMessage = await this.prisma.message.aggregate({
+      where: { chatId },
+      _max: { sequenceNumber: true },
+    });
+    const readSequence = Math.min(
+      throughSequenceNumber,
+      latestMessage._max.sequenceNumber ?? 0,
+    );
+
+    if (readSequence === 0) {
+      return;
+    }
+
+    await this.prisma.chatMember.updateMany({
+      where: {
+        chatId,
+        userId,
+        lastReadSequence: { lt: readSequence },
+      },
+      data: {
+        lastReadSequence: readSequence,
       },
     });
   }
@@ -162,11 +244,13 @@ export class ChatService {
 
     if (result.created) {
       const message = result.message;
+      const members = await this.chatMembershipService.getMembers(chatId);
 
       const event: MessageCreatedEvent = {
         eventId: `${message.id}-${message.createdAt.getTime()}`,
         eventType: 'message.created',
         chatId: message.chatId,
+        recipientUserIds: members.map((member) => member.userId),
         occurredAt: new Date().toISOString(),
         message: {
           id: message.id,

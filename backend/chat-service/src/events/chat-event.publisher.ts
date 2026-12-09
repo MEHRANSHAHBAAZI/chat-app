@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { RedisService } from '../redis/redis.service';
-import { MessageCreatedEvent } from './chat-event.types';
+import {
+  ChatCreatedEvent,
+  ChatEvent,
+  MessageCreatedEvent,
+} from './chat-event.types';
 
 @Injectable()
 export class ChatEventPublisher {
@@ -9,6 +13,14 @@ export class ChatEventPublisher {
   async publishMessageCreated(
     event: MessageCreatedEvent,
   ): Promise<void> {
+    await this.publish(event);
+  }
+
+  async publishChatCreated(event: ChatCreatedEvent): Promise<void> {
+    await this.publish(event);
+  }
+
+  private async publish(event: ChatEvent): Promise<void> {
     let payload: string;
 
     try {

@@ -1,14 +1,15 @@
 import { ChatService } from './chat.service';
 import { ChatMembershipService } from './chat-membership.service';
 import { PrismaService } from './prisma.service';
+import { ChatEventPublisher } from '../events/chat-event.publisher';
 
 describe('ChatService - Integration', () => {
   let prisma: PrismaService;
   let chatService: ChatService;
 
-  const chatMembershipService = {
-    addMember: jest.fn(),
-  } as unknown as ChatMembershipService;
+  const chatMembershipService = {} as ChatMembershipService;
+
+  const chatEventPublisher = {} as ChatEventPublisher;
 
   const userA = 900001;
   const userB = 900002;
@@ -21,10 +22,21 @@ describe('ChatService - Integration', () => {
     chatService = new ChatService(
       prisma,
       chatMembershipService,
+      chatEventPublisher,
     );
   });
 
   afterEach(async () => {
+    await prisma.message.deleteMany({
+      where: {
+        chat: {
+          creatorId: {
+            in: [userA, userB, userC],
+          },
+        },
+      },
+    });
+
     await prisma.chatMember.deleteMany({
       where: {
         userId: {
@@ -83,6 +95,43 @@ describe('ChatService - Integration', () => {
       expect(result.map((chat) => chat.id)).toEqual(
         expect.arrayContaining([chat1.id, chat2.id]),
       );
+    });
+
+    it('should hide an empty chat from recipients until its first message', async () => {
+      const chat = await prisma.chat.create({
+        data: {
+          name: 'New Direct Chat',
+          type: 'DIRECT',
+          creatorId: userA,
+        },
+      });
+
+      await prisma.chatMember.createMany({
+        data: [
+          { chatId: chat.id, userId: userA },
+          { chatId: chat.id, userId: userB },
+        ],
+      });
+
+      expect(await chatService.getMyChats(userA)).toHaveLength(1);
+      expect(await chatService.getMyChats(userB)).toEqual([]);
+
+      await prisma.message.create({
+        data: {
+          chatId: chat.id,
+          senderId: userA,
+          content: 'First message',
+          sequenceNumber: 1,
+          clientMessageId: 'first-message',
+        },
+      });
+
+      const recipientChats = await chatService.getMyChats(userB);
+      expect(recipientChats).toHaveLength(1);
+      expect(recipientChats[0]).toMatchObject({
+        id: chat.id,
+        unreadCount: 1,
+      });
     });
 
     it('should return an empty array when the user has no chats', async () => {

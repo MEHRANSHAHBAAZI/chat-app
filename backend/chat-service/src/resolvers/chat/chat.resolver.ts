@@ -67,11 +67,14 @@ export class ChatResolver {
   ): Promise<ChatGraphQLType> {
     const userId = context.req.user.userId;
 
-    const chat = await this.chatService.createChat(userId, input);
+    const chat = await this.chatService.createChat(userId, input)
+    const members = await this.chatMembershipService.getMembers(chat.id)
 
     return {
       ...chat,
+      members,
       type: chat.type as ChatGraphQLType['type'],
+      unreadCount: 0,
     };
   }
 
@@ -91,6 +94,26 @@ export class ChatResolver {
       clientMessageId
     );
   }
+
+  @Mutation(() => Boolean)
+  @UseGuards(JwtAuthGuard)
+  async markChatRead(
+    @Args('chatId', { type: () => Int }) chatId: number,
+    @Args('throughSequenceNumber', { type: () => Int })
+    throughSequenceNumber: number,
+    @Context() context: any,
+  ): Promise<boolean> {
+    const userId = context.req.user.userId;
+
+    await this.chatService.markChatRead(
+      chatId,
+      userId,
+      throughSequenceNumber,
+    );
+
+    return true;
+  }
+
   @Subscription(() => MessageGraphQLType, {
     filter: (payload, variables) =>
       payload.messageCreated.chatId === variables.chatId,
@@ -109,6 +132,30 @@ export class ChatResolver {
 
     return this.pubSub.asyncIterableIterator(
       `chat.${chatId}.messageCreated`,
+    );
+  }
+
+  @Subscription(() => Int)
+  async chatCreated(@Context() context: any) {
+    const userId = context.user?.userId;
+
+    if (!userId) {
+      throw new UnauthorizedException();
+    }
+
+    return this.pubSub.asyncIterableIterator(`user.${userId}.chatCreated`);
+  }
+
+  @Subscription(() => MessageGraphQLType)
+  async userMessageCreated(@Context() context: any) {
+    const userId = context.user?.userId;
+
+    if (!userId) {
+      throw new UnauthorizedException();
+    }
+
+    return this.pubSub.asyncIterableIterator(
+      `user.${userId}.messageCreated`,
     );
   }
 }

@@ -9,7 +9,10 @@ import { Inject } from '@nestjs/common';
 import Redis from 'ioredis';
 import { PubSub } from 'graphql-subscriptions';
 import { RedisService } from '../redis/redis.service';
-import { MessageCreatedEvent } from './chat-event.types';
+import {
+  ChatCreatedEvent,
+  MessageCreatedEvent,
+} from './chat-event.types';
 
 export const CHAT_EVENTS_CHANNEL = 'chat:events';
 
@@ -55,19 +58,57 @@ export class ChatEventSubscriber
       return;
     }
 
+    if (this.isChatCreatedEvent(event)) {
+      await Promise.all(
+        event.recipientUserIds.map((userId) =>
+          this.pubSub.publish(`user.${userId}.chatCreated`, {
+            chatCreated: event.chatId,
+          }),
+        ),
+      );
+      return;
+    }
+
     if (!this.isMessageCreatedEvent(event)) {
       this.logger.warn('Ignoring invalid or unsupported Redis event');
       return;
     }
 
-    await this.pubSub.publish(
-      `chat.${event.chatId}.messageCreated`,
-      {
-        messageCreated:{
+    await Promise.all([
+      this.pubSub.publish(`chat.${event.chatId}.messageCreated`, {
+        messageCreated: {
           ...event.message,
           createdAt: new Date(event.message.createdAt),
-        }
-      }
+        },
+      }),
+      ...event.recipientUserIds.map((userId) =>
+        this.pubSub.publish(`user.${userId}.messageCreated`, {
+          userMessageCreated: {
+            ...event.message,
+            createdAt: new Date(event.message.createdAt),
+          },
+        }),
+      ),
+    ]);
+  }
+
+  private isChatCreatedEvent(value: unknown): value is ChatCreatedEvent {
+    if (typeof value !== 'object' || value === null) {
+      return false;
+    }
+
+    const event = value as Record<string, unknown>;
+
+    return (
+      event.eventType === 'chat.created' &&
+      typeof event.eventId === 'string' &&
+      typeof event.chatId === 'number' &&
+      Number.isInteger(event.chatId) &&
+      Array.isArray(event.recipientUserIds) &&
+      event.recipientUserIds.every(
+        (userId) => typeof userId === 'number' && Number.isInteger(userId),
+      ) &&
+      typeof event.occurredAt === 'string'
     );
   }
 
@@ -79,13 +120,24 @@ export class ChatEventSubscriber
     }
 
     const event = value as Record<string, unknown>;
-    const { eventType, eventId, chatId, occurredAt, message } = event;
+    const {
+      eventType,
+      eventId,
+      chatId,
+      recipientUserIds,
+      occurredAt,
+      message,
+    } = event;
 
     if (
       eventType !== 'message.created' ||
       typeof eventId !== 'string' ||
       typeof chatId !== 'number' ||
       !Number.isInteger(chatId) ||
+      !Array.isArray(recipientUserIds) ||
+      !recipientUserIds.every(
+        (userId) => typeof userId === 'number' && Number.isInteger(userId),
+      ) ||
       typeof occurredAt !== 'string'
     ) {
       return false;
