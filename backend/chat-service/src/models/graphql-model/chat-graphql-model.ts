@@ -32,6 +32,9 @@ export class ChatGraphQLType {
   @Field()
   updatedAt!: Date;
 
+  @Field(() => Int)
+  unreadCount!: number;
+
   @Field(() => [ChatMemberGraphQLType])
   members!: ChatMemberGraphQLType[]
 }

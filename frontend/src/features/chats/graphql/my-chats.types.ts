@@ -17,6 +17,10 @@ export interface Chat {
   members: ChatMember[]
 }
 
+export interface MyChat extends Chat {
+  unreadCount: number
+}
+
 export interface MyChatsQueryData {
-  myChats: Chat[]
+  myChats: MyChat[]
 }

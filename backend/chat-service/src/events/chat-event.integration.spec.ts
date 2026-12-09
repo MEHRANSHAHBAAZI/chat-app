@@ -72,11 +72,18 @@ describe('ChatEvent Redis integration', () => {
     const iteratorB = await pubSubB.asyncIterableIterator(
       'chat.456.messageCreated',
     );
+    const userIteratorA = await pubSubA.asyncIterableIterator(
+      'user.456.messageCreated',
+    );
+    const userIteratorB = await pubSubB.asyncIterableIterator(
+      'user.456.messageCreated',
+    );
 
     const event: MessageCreatedEvent = {
       eventId: `integration-${Date.now()}`,
       eventType: 'message.created',
       chatId: 456,
+      recipientUserIds: [123, 456],
       occurredAt: new Date().toISOString(),
       message: {
         id: 789,
@@ -92,11 +99,14 @@ describe('ChatEvent Redis integration', () => {
       const resultPromise = Promise.all([
         iteratorA.next(),
         iteratorB.next(),
+        userIteratorA.next(),
+        userIteratorB.next(),
       ]);
 
       await publisher.publishMessageCreated(event);
 
-      const [resultA, resultB] = await resultPromise;
+      const [resultA, resultB, userResultA, userResultB] =
+        await resultPromise;
 
       const expectedPayload = {
         messageCreated: {
@@ -107,9 +117,17 @@ describe('ChatEvent Redis integration', () => {
 
       expect(resultA.value).toEqual(expectedPayload);
       expect(resultB.value).toEqual(expectedPayload);
+      expect(userResultA.value).toEqual({
+        userMessageCreated: expectedPayload.messageCreated,
+      });
+      expect(userResultB.value).toEqual({
+        userMessageCreated: expectedPayload.messageCreated,
+      });
     } finally {
       await iteratorA.return?.();
       await iteratorB.return?.();
+      await userIteratorA.return?.();
+      await userIteratorB.return?.();
     }
   });
 });

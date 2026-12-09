@@ -11,6 +11,7 @@ export const MY_CHATS_QUERY: TypedDocumentNode<MyChatsQueryData> = gql`
       creatorId
       createdAt
       updatedAt
+      unreadCount
       members {
         id
         chatId

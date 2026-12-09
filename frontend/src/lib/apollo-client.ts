@@ -8,7 +8,7 @@ import {
 import { GraphQLWsLink } from '@apollo/client/link/subscriptions'
 import { getMainDefinition } from '@apollo/client/utilities'
 import { createClient } from 'graphql-ws'
-
+import { setWebSocketStatus } from './websocket-status'
 import { apolloErrorLink } from './apollo-error-link'
 import { getAccessToken } from './token-storage'
 
@@ -45,7 +45,7 @@ const chatWsLink = new GraphQLWsLink(
       }
     },
 
-    retryAttempts: 2,
+    retryAttempts: Infinity,
 
     shouldRetry: () => true,
 
@@ -59,6 +59,7 @@ const chatWsLink = new GraphQLWsLink(
 
     on: {
       connecting: (isRetry) => {
+        setWebSocketStatus(isRetry ? 'reconnecting' : 'connecting')
         console.log('[WS] Connecting', { isRetry })
       },
 
@@ -67,12 +68,14 @@ const chatWsLink = new GraphQLWsLink(
       },
 
       connected: (_socket, _payload, wasRetry) => {
+        setWebSocketStatus('connected')
         console.log('[WS] GraphQL connection established', {
           wasRetry,
         })
       },
 
       closed: (event) => {
+        setWebSocketStatus('disconnected')
         console.log('[WS] Connection closed', event)
       },
 
