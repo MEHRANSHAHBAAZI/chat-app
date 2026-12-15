@@ -1,5 +1,7 @@
 const fs = require('fs');
+const path = require('path');
 const Docker = require('dockerode');
+const { execFile } = require('child_process');
 
 const socketPath = fs.existsSync('/var/run/docker.sock')
   ? '/var/run/docker.sock'
@@ -9,10 +11,10 @@ const docker = new Docker({
   socketPath,
 });
 
-async function getUserServiceContainers() {
+async function getChatServiceContainers() {
   return docker.listContainers({
     filters: {
-      label: ['com.docker.compose.service=user-service'],
+      label: ['com.docker.compose.service=chat-service'],
     },
   });
 }
@@ -67,23 +69,46 @@ function getScalingDecision(cpuUsages){
     };
 }
 
-async function scaleUserService(targetCount) {
-  const { exec } = require('child_process');
+async function scaleChatService(targetCount) {
+  const composeFilePath = [
+    path.resolve(__dirname, '..', 'docker-compose.yml'),
+    '/workspace/docker-compose.yml',
+  ].find((candidate) => fs.existsSync(candidate));
+
+  if (!composeFilePath) {
+    throw new Error('Could not find docker-compose.yml for scaling chat-service.');
+  }
 
   return new Promise((resolve, reject) => {
-    exec(
-      `docker compose -f /workspace/docker-compose.yml -p chat-app up -d --no-recreate --scale user-service=${targetCount} user-service`,
+    execFile(
+      'docker',
+      [
+        'compose',
+        '-f',
+        composeFilePath,
+        '-p',
+        'chat-app',
+        'up',
+        '-d',
+        '--no-recreate',
+        '--scale',
+        `chat-service=${targetCount}`,
+        'chat-service',
+      ],
       {
-        cwd: '..',
+        cwd: path.dirname(composeFilePath),
       },
       (error, stdout, stderr) => {
         if (error) {
-          console.error(stderr);
+          console.error(stderr || error.message);
           reject(error);
           return;
         }
 
         console.log(stdout);
+        if (stderr) {
+          console.error(stderr);
+        }
         resolve();
       },
     );
@@ -91,9 +116,9 @@ async function scaleUserService(targetCount) {
 }
 
 async function main() {
-  const containers = await getUserServiceContainers();
+  const containers = await getChatServiceContainers();
 
-  console.log(`User service instances: ${containers.length}`);
+  console.log(`Chat service instances: ${containers.length}`);
 
   const cpuUsages = [];
 
@@ -116,11 +141,11 @@ async function main() {
   console.log(`Decision: ${decision.action}`);
 
   if (decision.action === 'scale-up') {
-    await scaleUserService(containers.length + 1);
+    await scaleChatService(containers.length + 1);
   }
 
   if (decision.action === 'scale-down' && containers.length > 1) {
-    await scaleUserService(containers.length - 1);
+    await scaleChatService(containers.length - 1);
   }
 }
 
