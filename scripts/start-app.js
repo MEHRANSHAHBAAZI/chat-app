@@ -24,7 +24,7 @@ async function start() {
 
   const compose = spawn(
     'docker',
-    ['compose', 'up', '-d', '--build'],
+    ['compose', '-p', 'chat-app', 'up', '-d', '--build'],
     {
       stdio: 'inherit',
       shell: true,
