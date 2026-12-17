@@ -6,7 +6,10 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "start:app": "node scripts/start-app.js"
+    "start:app": "node scripts/start-app.js",
+    "docker:start": "node scripts/start-app.js",
+    "docker:stop": "docker compose -p chat-app down",
+    "docker:reset": "docker compose -p chat-app down -v"
   },
   "dependencies": {
     "@nestjs/jwt": "^11.0.2",
