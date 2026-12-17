@@ -2,12 +2,20 @@ services:
   postgres:
     image: postgres:16
     container_name: chat-postgres
+    restart: unless-stopped
     environment:
       POSTGRES_DB: chat
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
       - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d chat"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
   user-service:
     build:
@@ -26,7 +34,8 @@ services:
     ports:
       - "3001:3001"
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
 
   redis:
     image: redis:7-alpine
@@ -60,8 +69,10 @@ services:
       REDIS_PORT: 6379
       REDIS_PASSWORD: ""
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
   frontend:
     build:
@@ -101,4 +112,5 @@ services:
 
 volumes:
   redis_data:
+  postgres_data:
       
